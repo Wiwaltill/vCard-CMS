@@ -1,12 +1,11 @@
 [
   {
-    "id": "te",
-    "vorname": "Till",
-    "nachname": "Esser",
-    "firma": "KB-Events",
-    "telefon": "+49 157 59096461",
-    "email": "till@example.org",
-    "position": "Eventmanagement",
-    "bild": "te.jpg"
+    "id": "am",
+    "vorname": "Alex",
+    "nachname": "Mustermann",
+    "firma": "KB Events",
+    "telefon": "+49123456789",
+    "email": "alex@example.org",
+    "bild": ""
   }
 ]
