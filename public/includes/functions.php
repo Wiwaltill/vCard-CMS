@@ -39,6 +39,8 @@ function get_config(): array
         'company_logo' => '/uploads/logo.png',
         'github_url' => 'https://github.com/kb-events',
         'logo_link' => 'https://example.org',
+        'privacy_url' => 'https://example.org/datenschutz',
+        'imprint_url' => 'https://example.org/impressum',
         'email_domain' => 'example.org',
         'email_pattern' => 'vorname.nachname',
         'admin_user' => 'admin',
