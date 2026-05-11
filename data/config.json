@@ -7,5 +7,7 @@
   "admin_password_hash": "$2y$10$ztC016/wWAvHL87IQ2pwPezQb8UixMTXNjMnMT0e4IGnW3LkW4Gga",
   "logo_link": "https://example.org",
   "email_domain": "example.org",
-  "email_pattern": "vorname.nachname"
+  "email_pattern": "vorname.nachname",
+  "privacy_url": "https://example.org/datenschutz",
+  "imprint_url": "https://example.org/impressum"
 }
