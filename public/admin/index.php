@@ -2,9 +2,21 @@
 
 require_once __DIR__ . '/../includes/functions.php';
 require_installed();
-require_login();
+require_login('account');
 
+if (account_is_admin()) { require_once __DIR__.'/../includes/portal-sso.php'; portal_sso_refresh_accounts(); }
+// An invalidated session must sign in again instead of being displayed as a user.
+if(current_access()===null){header('Location: /admin/login');exit;}
 $config = get_config();
+if (!account_is_admin()) {
+    $assigned=current_access()['card_id']??'';
+    foreach (load_contacts() as $contact) if ($contact['id']===$assigned) {
+        header('Location: /admin/edit?id='.rawurlencode($assigned)); exit;
+    }
+    include __DIR__.'/../includes/header.php';
+    echo '<div class="alert alert-warning">Deine zugeordnete vCard ist nicht verfügbar. Bitte einen Administrator kontaktieren.</div>';
+    include __DIR__.'/../includes/footer.php'; exit;
+}
 $allContacts = load_contacts();
 $query = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
 $position = is_string($_GET['position'] ?? null) ? $_GET['position'] : '';
@@ -61,8 +73,8 @@ include __DIR__ . '/../includes/header.php';
     </div>
 </form>
 <p class="small text-body-secondary"><?= $listing['total'] ?> / <?= count($allContacts) ?> <?= h(admin_t('contacts', $config)) ?></p>
-<div class="table-responsive">
-<table class="table table-bordered align-middle">
+<div class="card table-responsive">
+<table class="table table-hover align-middle mb-0">
 
     <thead>
         <tr>
@@ -81,7 +93,7 @@ include __DIR__ . '/../includes/header.php';
             <tr>
 
                 <td><?= h($contact['nachname'] ?? '') ?></td>
-                <td><?= h($contact['vorname'] ?? '') ?></td>
+                <td><?= h($contact['vorname'] ?? '') ?> <?php if(!empty($contact['_draft'])): ?><span class="badge text-bg-secondary">Entwurf</span><?php endif; ?></td>
 
                 <td>
                     <a href="mailto:<?= h(contact_email($contact, $config)) ?>">
@@ -93,9 +105,9 @@ include __DIR__ . '/../includes/header.php';
                 </td>
 
                 <td>
-                    <a href="<?= h(contact_url($contact)) ?>" target="_blank" rel="noopener">
-                        <?= h(contact_url($contact)) ?>
-                    </a>
+                    <?php if (!empty($contact['_draft'])): ?><span class="text-body-secondary">Noch nicht veröffentlicht</span><?php else: ?>
+                    <a href="<?= h(contact_url($contact)) ?>" target="_blank" rel="noopener"><?= h(contact_url($contact)) ?></a>
+                    <?php endif; ?>
                 </td>
 
                 <td>

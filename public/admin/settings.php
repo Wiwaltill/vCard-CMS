@@ -6,12 +6,17 @@ require_login();
 
 $config = get_config();
 $success = false;
+require_once __DIR__.'/../includes/portal-sso.php';
+$settingsPortal=portal_sso_config();
+$brandingLocked=!empty($settingsPortal['enabled'])&&!empty($settingsPortal['use_branding']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $oldLogo = $config['company_logo'] ?? '';
-    $config['company_name'] = trim($_POST['company_name']);
-    $config['company_color'] = trim($_POST['company_color']);
+    if(!$brandingLocked){
+        $config['company_name'] = trim($_POST['company_name']);
+        $config['company_color'] = trim($_POST['company_color']);
+    }
     $config['logo_link'] = trim($_POST['logo_link']);
     $config['privacy_url'] = trim($_POST['privacy_url']);
     $config['imprint_url'] = trim($_POST['imprint_url']);
@@ -23,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $config['admin_user'] = trim($_POST['admin_user']);
     $config['language'] = in_array(($_POST['language'] ?? 'auto'), ['auto', 'de', 'en'], true) ? $_POST['language'] : 'auto';
     $config['theme'] = in_array(($_POST['theme'] ?? 'classic'), ['classic', 'minimal', 'glass'], true) ? $_POST['theme'] : 'classic';
-    $config['theme_mode'] = in_array(($_POST['theme_mode'] ?? 'auto'), ['auto', 'light', 'dark'], true) ? $_POST['theme_mode'] : 'auto';
+    if(!$brandingLocked)$config['theme_mode'] = in_array(($_POST['theme_mode'] ?? 'auto'), ['auto', 'light', 'dark'], true) ? $_POST['theme_mode'] : 'auto';
     $config['darkmode_default'] = ($config['theme_mode'] === 'dark');
     $config['pwa_enabled'] = isset($_POST['pwa_enabled']);
 
@@ -35,25 +40,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $config['admin_password_hash'] = password_hash($_POST['admin_password'], PASSWORD_DEFAULT);
     }
 
-    if (isset($_POST['delete_company_logo']) && !empty($config['company_logo'])) {
+    if (!$brandingLocked && isset($_POST['delete_company_logo']) && !empty($config['company_logo'])) {
         $config['company_logo'] = '';
     }
 
-    $logo = isset($_POST['delete_company_logo']) ? '' : upload_image('company_logo', 'logo');
+    $logo = ($brandingLocked || isset($_POST['delete_company_logo'])) ? '' : upload_image('company_logo', 'logo');
     if ($logo !== '') {
         $config['company_logo'] = $logo;
     }
 
     save_json('config.json', $config);
     if ($oldLogo !== ($config['company_logo'] ?? '')) remove_unreferenced_image($oldLogo);
-    $_SESSION['admin_fingerprint'] = auth_fingerprint($config);
+    if (empty($_SESSION['portal_auth'])) $_SESSION['admin_fingerprint'] = auth_fingerprint($config);
     $success = true;
 }
 
+$displayBrand=portal_display_config($config);
 include __DIR__ . '/../includes/header.php';
 
 ?>
 
+<p><a href="/admin/portal" class="btn btn-outline-primary">Produktionsportal / SSO verbinden</a></p>
 <h1 class="mb-4"><?= h(admin_t('settings', $config)) ?></h1>
 
 <?php if ($success): ?>
@@ -62,28 +69,29 @@ include __DIR__ . '/../includes/header.php';
 
 <form method="post" enctype="multipart/form-data" data-unsaved-warning><?= csrf_field() ?>
 
-    <div class="card bg-white shadow-sm mb-4">
+    <div class="card bg-body shadow-sm mb-4">
         <div class="card-header"><?= h(admin_t('company_data', $config)) ?></div>
         <div class="card-body">
-
+            <?php if($brandingLocked): ?><p class="text-body-secondary">Firmenname, Logo, Farben und Farbmodus werden vom SSO übernommen. Änderungen erfolgen im Produktionsportal. Die lokalen Werte bleiben als Rückfall erhalten. <a href="/admin/portal">Übernahme verwalten</a></p><?php endif; ?>
+            <fieldset <?= $brandingLocked?'disabled':'' ?>>
             <div class="row">
                 <div class="col-md-8 mb-3">
                     <label class="form-label"><?= h(admin_t('company_name', $config)) ?></label>
-                    <input type="text" name="company_name" value="<?= h($config['company_name']) ?>" class="form-control" required>
+                    <input type="text" name="company_name" value="<?= h(($brandingLocked?$displayBrand:$config)['company_name']) ?>" class="form-control" required>
                 </div>
 
                 <div class="col-md-4 mb-3">
                     <label class="form-label"><?= h(admin_t('company_color', $config)) ?></label>
-                    <input type="color" name="company_color" value="<?= h($config['company_color']) ?>" class="form-control form-control-color">
+                    <input type="color" name="company_color" value="<?= h(($brandingLocked?$displayBrand:$config)['company_color']) ?>" class="form-control form-control-color">
                 </div>
             </div>
 
             <div class="mb-3">
                 <label class="form-label"><?= h(admin_t('company_logo', $config)) ?></label>
 
-                <?php if (!empty($config['company_logo'])): ?>
+                <?php if (!empty(($brandingLocked?$displayBrand:$config)['company_logo'])): ?>
                     <div class="mb-2 d-flex align-items-center gap-3">
-                        <img src="<?= h($config['company_logo']) ?>" height="70" alt="Logo">
+                        <img src="<?= h(($brandingLocked?$displayBrand:$config)['company_logo']) ?>" height="70" alt="Logo">
                         <button type="submit" name="delete_company_logo" value="1" class="btn btn-danger btn-sm" onclick="return confirm('<?= h(admin_t('company_logo', $config)) ?> <?= h(admin_t('delete_file_confirm', $config)) ?>');">
                             <i class="bi bi-trash"></i>
                         </button>
@@ -94,6 +102,7 @@ include __DIR__ . '/../includes/header.php';
                 <div class="form-text"><?= h(admin_t('logo_replace', $config)) ?></div>
             </div>
 
+            </fieldset>
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <label class="form-label"><?= h(admin_t('logo_link', $config)) ?></label>
@@ -110,7 +119,7 @@ include __DIR__ . '/../includes/header.php';
         </div>
     </div>
 
-    <div class="card bg-white shadow-sm mb-4">
+    <div class="card bg-body shadow-sm mb-4">
         <div class="card-header"><?= h(admin_t('links', $config)) ?></div>
         <div class="card-body">
 
@@ -137,7 +146,7 @@ include __DIR__ . '/../includes/header.php';
         </div>
     </div>
 
-    <div class="card bg-white shadow-sm mb-4">
+    <div class="card bg-body shadow-sm mb-4">
         <div class="card-header"><?= h(admin_t('email_auto', $config)) ?></div>
         <div class="card-body">
 
@@ -167,7 +176,7 @@ include __DIR__ . '/../includes/header.php';
         </div>
     </div>
 
-    <div class="card bg-white shadow-sm mb-4">
+    <div class="card bg-body shadow-sm mb-4">
         <div class="card-header"><?= h(admin_t('user_admin', $config)) ?></div>
         <div class="card-body">
 
@@ -188,7 +197,7 @@ include __DIR__ . '/../includes/header.php';
     </div>
 
 
-    <div class="card bg-white shadow-sm mb-4">
+    <div class="card bg-body shadow-sm mb-4">
         <div class="card-header"><?= h(admin_t('appearance_language', $config)) ?></div>
         <div class="card-body">
             <div class="row">
@@ -202,10 +211,10 @@ include __DIR__ . '/../includes/header.php';
                         <option value="minimal" <?= ($config['theme'] ?? 'classic') === 'minimal' ? 'selected' : '' ?>>Minimal</option>
                         <option value="glass" <?= ($config['theme'] ?? 'classic') === 'glass' ? 'selected' : '' ?>>Glass</option>
                     </select></div>
-                <div class="col-md-3 mb-3"><label class="form-label"><?= h(admin_t('color_mode', $config)) ?></label><select name="theme_mode" class="form-select">
-                        <option value="auto" <?= theme_mode($config) === 'auto' ? 'selected' : '' ?>><?= h(admin_t('auto', $config)) ?></option>
-                        <option value="light" <?= theme_mode($config) === 'light' ? 'selected' : '' ?>><?= h(admin_t('light', $config)) ?></option>
-                        <option value="dark" <?= theme_mode($config) === 'dark' ? 'selected' : '' ?>><?= h(admin_t('dark', $config)) ?></option>
+                <div class="col-md-3 mb-3"><label class="form-label"><?= h(admin_t('color_mode', $config)) ?></label><select name="theme_mode" class="form-select" <?= $brandingLocked?'disabled':'' ?>>
+                        <option value="auto" <?= theme_mode($brandingLocked?$displayBrand:$config) === 'auto' ? 'selected' : '' ?>><?= h(admin_t('auto', $config)) ?></option>
+                        <option value="light" <?= theme_mode($brandingLocked?$displayBrand:$config) === 'light' ? 'selected' : '' ?>><?= h(admin_t('light', $config)) ?></option>
+                        <option value="dark" <?= theme_mode($brandingLocked?$displayBrand:$config) === 'dark' ? 'selected' : '' ?>><?= h(admin_t('dark', $config)) ?></option>
                     </select></div>
                 <div class="col-md-3 mb-3 d-flex align-items-end">
                     <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="pwa_enabled" id="pwa_enabled" <?= !empty($config['pwa_enabled']) ? 'checked' : '' ?>><label class="form-check-label" for="pwa_enabled"><?= h(admin_t('pwa_enable', $config)) ?></label></div>

@@ -128,7 +128,7 @@ include __DIR__ . '/../includes/header.php';
     <div class="alert alert-success"><?= h(admin_t('datatypes_saved', $config)) ?></div>
 <?php endif; ?>
 
-<div class="card bg-white shadow-sm mb-4">
+<div class="card bg-body shadow-sm mb-4">
     <div class="card-header"><?= h(admin_t('sort_and_show_datatypes', $config)) ?></div>
 
     <div class="card-body">
@@ -206,7 +206,7 @@ include __DIR__ . '/../includes/header.php';
     </div>
 </div>
 
-<div class="card bg-white shadow-sm">
+<div class="card bg-body shadow-sm">
     <div class="card-header"><?= h(admin_t('add_datatype', $config)) ?></div>
 
     <div class="card-body">

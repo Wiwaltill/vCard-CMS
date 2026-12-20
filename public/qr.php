@@ -1,4 +1,5 @@
 <?php
+header('Cache-Control: no-store');
 require_once __DIR__ . '/includes/functions.php';
 require_once __DIR__ . '/includes/qr-code.php';
 require_installed();
@@ -8,15 +9,12 @@ if (!is_string($id) || !preg_match('/^[a-z0-9]{2,20}$/D', $id) || !in_array($for
     http_response_code(400);
     exit('Invalid QR request.');
 }
-$contact = null;
-foreach (load_json('contacts.json', []) as $candidate) if (($candidate['id'] ?? '') === $id) {
-    $contact = $candidate;
-    break;
-}
+$contact=public_contact_by_link($id);
 if (!$contact) {
     http_response_code(404);
     exit('Not found.');
 }
+redirect_contact_alias($contact,$id,'qr',$format);
 $matrix = qr_matrix(contact_url($contact));
 $data = $format === 'svg' ? qr_svg($matrix) : qr_png($matrix);
 header('Content-Type: ' . ($format === 'svg' ? 'image/svg+xml' : 'image/png'));

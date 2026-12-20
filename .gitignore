@@ -34,3 +34,13 @@ Thumbs.db
 /data/update-*.json
 /data/update-work/
 /data/update-backups/
+
+# Validated portal branding cache
+/data/portal-branding.json
+
+# Private SSO avatar cache
+/data/portal-avatars/
+
+/data/portal-sync.json
+
+/data/portal-notification.json

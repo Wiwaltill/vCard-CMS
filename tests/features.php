@@ -185,17 +185,17 @@ $printedPng = qr_png(qr_matrix($printedUrl));
 $beforeDeletionBackup = make_backup_zip();
 $stable = contact_form_values(['vorname'=>'Neue', 'nachname'=>'Person', 'field_phone'=>'+491234'], $config, $stable);
 save_contacts([$stable]);
-feature_check(contact_url(load_contacts()[0]) === $printedUrl, 'Rename changed printed QR target');
+feature_check(contact_slug(load_contacts()[0]) === 'np' && public_contact_by_link('qr')['id']==='qr', 'Rename lost printed QR alias or canonical initials');
 feature_check((new \chillerlan\QRCode\QRCode())->readFromBlob($printedPng)->data === $printedUrl, 'Previously printed QR no longer decodes');
 feature_check(trash_contact('qr') && !load_contacts(), 'Trashed QR target remains active');
 feature_check(make_contact_id('Quinn', 'Roth', []) !== 'qr', 'Trashed QR ID reused');
 feature_check(restore_trashed_contact('qr'), 'QR contact cannot be restored');
-feature_check(contact_url(load_contacts()[0]) === $printedUrl, 'Restored QR target changed');
+feature_check(public_contact_by_link('qr')['id']==='qr' && contact_slug(load_contacts()[0])==='np', 'Restored card lost redirect target');
 feature_check(trash_contact('qr') && purge_trashed_contact('qr'), 'QR contact purge failed');
 feature_check(!restore_trashed_contact('qr') && !trashed_contacts() && !load_contacts(), 'Purged QR contact remains visible or restorable');
 $records = reserved_contact_records();
 $retired = array_values(array_filter($records, static fn($record) => $record['id'] === 'qr'))[0];
-feature_check(array_keys($retired) === ['id', '_deleted_at', '_purged_at'], 'Purged contact retained personal data');
+feature_check(array_keys($retired) === ['id', '_slug', '_link_aliases', '_deleted_at', '_purged_at'], 'Purged contact retained personal data');
 feature_check(make_contact_id('Quinn', 'Roth', []) !== 'qr', 'Purged QR ID reused');
 try {
     save_contacts([['id'=>'qr', 'vorname'=>'Different owner']]);
@@ -211,7 +211,7 @@ save_contacts([]);
 feature_check(restore_backup_zip($withoutTargetBackup) && make_contact_id('Quinn', 'Roth', []) !== 'qr', 'Restore freed a retired QR target');
 // Explicit recovery of the original contact from its backup keeps its printed target.
 feature_check(restore_backup_zip($beforeDeletionBackup), 'Original QR contact backup restore failed');
-feature_check(contact_url(load_contacts()[0]) === $printedUrl, 'Backup recovery changed printed QR target');
+feature_check(contact_url(load_contacts()[0]) === $printedUrl && public_contact_by_link('np')['id']==='qr', 'Backup recovery lost original or newer shared links');
 echo "OK: $checks feature checks passed.\n";
 } finally {
     feature_remove_tree($fixture);

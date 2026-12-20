@@ -60,7 +60,7 @@ if ($method === 'POST') {
     $data = array_replace(['vorname' => '', 'nachname' => '', 'telefon' => '',
         'email' => '', 'email_override' => false, 'position' => '', 'bild' => '', 'fields' => []], $input());
     $data['id'] = $data['id'] ?? make_contact_id($data['vorname'] ?? '', $data['nachname'] ?? '', $contacts);
-    if ($find($data['id']) !== null || in_array($data['id'], array_column(reserved_contact_records(), 'id'), true)) {
+    if ($find($data['id']) !== null || in_array($data['id'], array_merge(...array_map('contact_link_keys',array_merge($contacts,reserved_contact_records()))), true)) {
         http_response_code(409);
         exit(json_encode(['error' => 'id already exists']));
     }
@@ -81,6 +81,7 @@ if ($method === 'PUT' && $id) {
     $data['id'] = $id;
     $contacts[$i] = $data;
     save_contacts($contacts);
+    foreach(load_json('contacts.json',[]) as $saved)if($saved['id']===$id){$data=$saved;break;}
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }

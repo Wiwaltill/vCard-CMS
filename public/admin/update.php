@@ -6,9 +6,9 @@ require_once __DIR__.'/../includes/portal-updater/controller.php';
 $updateState=PortalSuiteUpdater\run([
  'root'=>dirname(__DIR__,2),'webroot'=>dirname(__DIR__),'state'=>dirname(__DIR__,2).'/data',
  'name'=>'vCard CMS','repository'=>'Wiwaltill/vCard-CMS','manifest'=>'public/includes/version.json',
- 'allowed'=>['public/','data/config.sample.json','data/contacts.sample.json'],
+ 'allowed'=>['public/','scripts/','data/config.sample.json','data/contacts.sample.json'],
  'protected'=>['public/uploads/'], 'retired'=>['public/includes/updater.php'],
- 'required'=>['public/includes/portal-updater/footer.php','public/assets/js/updater-ui.js','public/includes/functions.php','public/includes/version.json','public/admin/update.php','public/.htaccess','public/includes/portal-updater/maintenance.php','public/includes/portal-updater/engine.php','public/includes/portal-updater/controller.php','public/includes/portal-updater/view.php','public/includes/portal-updater/ui.js'],
+ 'required'=>['public/includes/portal-sso.php','public/includes/admin-theme.php','public/includes/editor-publication.php','public/portal-login.php','public/portal-sync.php','public/admin/portal.php','public/assets/js/admin-theme.js','public/assets/css/admin.css','public/includes/portal-updater/footer.php','public/assets/js/updater-ui.js','public/includes/functions.php','public/includes/version.json','public/admin/update.php','public/.htaccess','public/includes/portal-updater/maintenance.php','public/includes/portal-updater/engine.php','public/includes/portal-updater/controller.php','public/includes/portal-updater/view.php','public/includes/portal-updater/ui.js'],
  'url'=>'/admin/update','is_admin'=>true,'csrf_name'=>'csrf_token','csrf'=>$_SESSION['csrf'],
  'data_backup'=>static fn()=>make_backup_zip()
 ]);

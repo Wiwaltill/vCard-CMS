@@ -12,6 +12,8 @@ $token = $_COOKIE['vcard_remember'] ?? '';
 if (is_string($token)) unset($tokens[hash('sha256', $token)]);
 save_json('remember.json', $tokens);
 remember_cookie('', time() - 3600);
+require_once __DIR__.'/../includes/portal-sso.php';
+portal_sso_forget_avatar();
 $_SESSION = [];
 session_destroy();
 setcookie(session_name(), '', ['expires' => time() - 3600, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax']);

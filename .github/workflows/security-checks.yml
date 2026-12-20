@@ -14,18 +14,22 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: fileinfo, zip, gd, exif, mbstring
+          extensions: fileinfo, zip, gd, exif, mbstring, curl
           coverage: none
       - name: Check PHP syntax
-        run: find public tests -name '*.php' -print0 | xargs -0 -n1 php -l
+        run: find public tests scripts -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Test authentication, uploads and backups
         run: php tests/security.php
       - name: Test images, trash, migration and local QR codes
         run: php tests/features.php
       - name: Test GitHub updater and rollback
         run: php tests/updater.php
+      - name: Test production portal SSO
+        run: php tests/portal_sso.php
       - name: Test HTTP flows and concurrent writes
         run: python3 tests/http_security.py
+      - name: Test team roles and card isolation
+        run: python3 tests/team_http.py
       - name: Test Service Worker cache isolation
         run: node tests/service_worker.mjs
       - name: Test unsaved change warnings

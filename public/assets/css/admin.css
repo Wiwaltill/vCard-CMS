@@ -1,0 +1,99 @@
+/* Shared application shell, matched to Stromplaner. */
+.vcard-admin {
+    --bs-primary: var(--portal-primary);
+    --bs-primary-rgb: var(--portal-primary-rgb);
+    --bs-link-color: var(--portal-primary);
+    --bs-link-hover-color: var(--portal-primary);
+    --bs-link-color-rgb: var(--portal-primary-rgb);
+    --bs-link-hover-color-rgb: var(--portal-primary-rgb);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: #f5f6f8;
+    color: var(--bs-body-color);
+}
+[data-bs-theme="dark"] .vcard-admin {
+    background: #1b1e22;
+    --bs-link-color: rgb(var(--portal-dark-link-rgb));
+    --bs-link-hover-color: rgb(var(--portal-dark-link-rgb));
+    --bs-link-color-rgb: var(--portal-dark-link-rgb);
+    --bs-link-hover-color-rgb: var(--portal-dark-link-rgb);
+}
+[data-bs-theme="dark"] .vcard-admin .btn-outline-primary { --bs-btn-color: rgb(var(--portal-dark-link-rgb)); --bs-btn-border-color: rgb(var(--portal-dark-link-rgb)); }
+[data-bs-theme="dark"] .vcard-admin .btn-outline-secondary { --bs-btn-color: var(--bs-secondary-color); --bs-btn-border-color: var(--bs-secondary-color); }
+.vcard-admin main { flex: 1; min-width: 0; }
+.admin-container, .vcard-admin main > .container { max-width: 1440px; }
+.app-navbar {
+    min-height: 4rem;
+    background: var(--portal-header);
+    --bs-navbar-color: var(--portal-header-ink);
+    --bs-navbar-hover-color: var(--portal-header-ink);
+    --bs-navbar-active-color: var(--portal-header-ink);
+    --bs-navbar-brand-color: var(--portal-header-ink);
+    --bs-navbar-brand-hover-color: var(--portal-header-ink);
+    --bs-navbar-toggler-border-color: color-mix(in srgb, var(--portal-header-ink) 35%, transparent);
+}
+.app-navbar .navbar-brand { font-weight: 700; letter-spacing: .2px; display: inline-flex; align-items: center; gap: .45rem; line-height: 1; min-width: 0; max-width: calc(100% - 4rem); }
+.app-navbar .corporate-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.portal-logo { display: inline-block; height: 36px; width: auto; max-width: 120px; object-fit: contain; flex: none; }
+.portal-brand-symbol { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; font-size: 1.5rem; flex: none; }
+.app-navbar .nav-link { display: flex; align-items: center; gap: .45rem; padding-inline: .65rem; border-radius: .45rem; white-space: nowrap; }
+.app-navbar button.nav-link { border: 0; background: transparent; }
+.app-navbar .nav-link:is(:hover, :focus-visible, .active) { text-decoration: underline; text-underline-offset: .25em; }
+.app-navbar .navbar-toggler { color: var(--portal-header-ink); padding: .3rem .6rem; }
+.app-navbar :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.app-navbar .dropdown-item { display: flex; align-items: center; gap: .45rem; white-space: normal; overflow-wrap: anywhere; }
+.app-navbar .dropdown-item > i { flex: none; width: 1.2em; text-align: center; }
+.app-navbar .dropdown-item.active { background: var(--portal-primary); color: var(--portal-primary-ink); }
+.portal-services-list { width: min(22rem, calc(100vw - 2rem)); max-height: min(32rem, 65dvh); overflow-y: auto; }
+.portal-account-menu { width: min(20rem, calc(100vw - 2rem)); }
+.portal-account-heading { padding: .5rem 1rem; overflow-wrap: anywhere; }
+.portal-account-heading strong { display: block; }
+.portal-account-heading small { color: var(--bs-secondary-color); }
+.profile-avatar { width: 2rem; height: 2rem; flex: none; border-radius: 50%; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; }
+.profile-avatar-placeholder { background: #bad6e9; color: #17212b; font-size: 1.15rem; }
+.profile-avatar[hidden] { display: none; }
+.vcard-admin .card { border: 0; border-radius: 1rem; box-shadow: 0 8px 24px rgba(20, 30, 50, .08); }
+.vcard-admin .table td, .vcard-admin .table th { vertical-align: middle; }
+.vcard-admin .btn-primary, .vcard-admin .btn-outline-primary {
+    --bs-btn-border-color: var(--portal-primary);
+    --bs-btn-hover-bg: var(--portal-primary);
+    --bs-btn-hover-border-color: var(--portal-primary);
+    --bs-btn-hover-color: var(--portal-primary-ink);
+    --bs-btn-active-bg: var(--portal-primary);
+    --bs-btn-active-border-color: var(--portal-primary);
+    --bs-btn-active-color: var(--portal-primary-ink);
+    --bs-btn-focus-shadow-rgb: var(--portal-primary-rgb);
+}
+.vcard-admin .btn-primary { --bs-btn-bg: var(--portal-primary); --bs-btn-color: var(--portal-primary-ink); --bs-btn-disabled-bg: var(--portal-primary); --bs-btn-disabled-border-color: var(--portal-primary); --bs-btn-disabled-color: var(--portal-primary-ink); }
+.vcard-admin .btn-primary:where(:hover, :focus-visible) { filter: brightness(.92); }
+.vcard-admin .btn-outline-primary { --bs-btn-color: var(--portal-primary); }
+.vcard-admin .form-check-input:checked { background-color: var(--portal-primary); border-color: var(--portal-primary); }
+.vcard-admin :is(.form-control, .form-select):focus { border-color: var(--portal-primary); box-shadow: 0 0 0 .2rem rgba(var(--portal-primary-rgb), .2); }
+.vcard-admin pre { background: var(--bs-tertiary-bg); color: var(--bs-body-color); }
+.vcard-admin .bg-primary { background-color: var(--portal-primary) !important; color: var(--portal-primary-ink); }
+.app-footer { background: #fff; border-top: 1px solid #e2e8f0; }
+.app-footer a { color: inherit; text-decoration: none; font-weight: 600; }
+.app-footer a:hover { text-decoration: underline; }
+[data-bs-theme="dark"] .app-footer { background: var(--bs-tertiary-bg); border-color: var(--bs-border-color); color: var(--bs-body-color); }
+.skip-link { position: fixed; top: .5rem; left: .5rem; z-index: 2000; transform: translateY(-200%); padding: .75rem; background: var(--bs-body-bg); color: var(--bs-body-color); }
+.skip-link:focus { transform: none; }
+.vcard-login main { display: grid; place-items: center; padding: 3rem 1rem; }
+.portal-login-card { width: min(100%, 28rem); }
+.portal-login-card .card-body { padding: 1.5rem; }
+.portal-login-logo { max-height: 64px; max-width: 180px; object-fit: contain; }
+@media (min-width: 1200px) { .app-navbar .navbar-brand { max-width: 30%; } }
+@media (max-width: 1199.98px) { .app-navbar .portal-nav-tools { padding-bottom: .5rem; } .app-navbar .dropdown-menu { max-width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .vcard-admin *, .vcard-admin *::before, .vcard-admin *::after { scroll-behavior: auto !important; transition: none !important; } }
+
+/* Surfaces and emphasis must follow the selected theme on every admin page. */
+.vcard-admin .card { --bs-card-bg: var(--bs-body-bg); --bs-card-color: var(--bs-body-color); }
+.vcard-admin .card-header { color: var(--bs-body-color); border-color: var(--bs-border-color); }
+.vcard-admin .pagination { --bs-pagination-active-bg: var(--portal-primary); --bs-pagination-active-border-color: var(--portal-primary); --bs-pagination-active-color: var(--portal-primary-ink); }
+[data-bs-theme="dark"] .vcard-admin .text-primary { color: rgb(var(--portal-dark-link-rgb)) !important; }
+[data-bs-theme="dark"] .vcard-admin .btn-outline-danger { --bs-btn-color: #ea868f; --bs-btn-border-color: #ea868f; }
+[data-bs-theme="dark"] .vcard-admin .btn-outline-success { --bs-btn-color: #75b798; --bs-btn-border-color: #75b798; }
+
+/* Keep header backgrounds inside the rounded card outline without clipping menus. */
+.vcard-admin .card { --bs-card-border-radius: 1rem; --bs-card-inner-border-radius: 1rem; }
+.vcard-admin .card > .card-header:first-child { border-radius: var(--bs-card-inner-border-radius) var(--bs-card-inner-border-radius) 0 0; }

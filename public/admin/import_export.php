@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_FILES['csv']['tmp_name']))
             $row = array_combine($header, array_pad($values, count($header), ''));
             if (!$row) continue;
             $id = trim($row['id'] ?? '');
-            if (in_array($id, array_column(reserved_contact_records(), 'id'), true)) {
+            if (!isset($byId[$id]) && in_array($id,array_merge(...array_map('contact_link_keys',array_merge($contacts,reserved_contact_records()))),true)) {
                 http_response_code(409);
                 exit('Contact ID is reserved by a deleted contact. Restore it from the trash or use a new ID.');
             }

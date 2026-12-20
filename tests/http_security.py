@@ -128,7 +128,7 @@ with tempfile.TemporaryDirectory(prefix="vcard-http-") as temporary:
                 if tag == "form":
                     self.current = None
 
-        for page in ("new.php", "edit.php?id=ab", "update.php", "settings.php", "datatypes.php", "backup.php", "api.php", "import_export.php"):
+        for page in ("new.php", "edit.php?id=ab", "update.php", "portal.php", "settings.php", "datatypes.php", "backup.php", "api.php", "import_export.php"):
             status, rendered, _ = request("/admin/" + page)
             check(status == 200, "Admin form page failed: " + page)
             parser = FormTokens()
@@ -143,6 +143,12 @@ with tempfile.TemporaryDirectory(prefix="vcard-http-") as temporary:
         check(request("/card.php?id=ab")[0] == 503, "Interrupted updater served mixed public code")
         check(request("/admin/update.php")[0] == 200, "Interrupted updater blocked admin recovery")
         (fixture / "data/update-in-progress.json").unlink()
+        check(request("/portal-login.php", "POST", {})[0] == 405, "Portal callback accepted POST")
+        check(request("/portal-login.php")[0] == 302, "Disabled portal login did not return to local login")
+        check(request("/admin/portal.php", "POST", {"action":"disable"})[0] == 403, "Portal configuration accepted missing CSRF")
+        avatar_status, _, avatar_headers = request("/admin/portal-avatar.php")
+        check(avatar_status == 404, "Local login exposed an SSO avatar")
+        check(avatar_headers.get("Cache-Control") == "private, no-store", "Avatar response may be cached publicly")
         before_preview = (fixture / "data/contacts.json").read_bytes()
         draft = {"preview_id": "ab", "vorname": "Erika", "nachname": "Beispiel", "csrf_token": token}
         status, rendered, preview_headers = request("/admin/preview.php", "POST", draft)
@@ -157,9 +163,10 @@ with tempfile.TemporaryDirectory(prefix="vcard-http-") as temporary:
         status, rendered, _ = request("/admin/index.php?q=Beispiel")
         check(status == 200 and "Beispiel" in rendered, "Contact search failed")
         status, rendered, _ = request("/qr.php?id=ab&format=svg")
-        check(status == 200 and "<svg" in rendered and "<path" in rendered, "Local SVG QR generation failed")
-        check(rendered == printed_svg, "Renaming changed the previously downloaded QR")
-        check(request("/card.php?id=ab")[0] == 200, "Printed QR target failed after rename")
+        check(status == 308, "Old QR endpoint did not redirect")
+        status, rendered, _ = request("/qr.php?id=eb&format=svg")
+        check(status == 200 and "<svg" in rendered and "<path" in rendered, "Canonical QR generation failed")
+        check(request("/card.php?id=ab")[0] == 308 and request("/card.php?id=eb")[0] == 200, "Printed QR target failed after rename")
         check(request("/admin/delete.php?id=ab")[0] == 405, "GET deletion accepted")
         check(request("/admin/delete.php", "POST", {"id": "ab"})[0] == 403, "Deletion without CSRF accepted")
         check(request("/admin/delete.php", "POST", {"id": "ab", "csrf_token": token})[0] == 302, "POST deletion failed")
@@ -173,9 +180,9 @@ with tempfile.TemporaryDirectory(prefix="vcard-http-") as temporary:
         check(request("/admin/trash.php", "POST", {"id": "ab", "action": "restore", "csrf_token": token})[0] == 302, "Trash restore failed")
         restored = json.loads((fixture / "data/contacts.json").read_text())[0]
         check(restored["id"] == "ab" and not restored.get("_deleted_at"), "Restore changed contact ID")
-        check(request("/card.php?id=ab")[0] == 200, "Restored public card inaccessible")
+        check(request("/card.php?id=ab")[0] == 308 and request("/card.php?id=eb")[0] == 200, "Restored public card inaccessible")
         status, restored_svg, _ = request("/qr.php?id=ab&format=svg")
-        check(status == 200 and restored_svg == printed_svg, "Restore changed printed QR target")
+        check(status == 308 and request("/qr.php?id=eb&format=svg")[0] == 200, "Restore lost printed QR redirect")
         check(request("/admin/delete.php", "POST", {"id": "ab", "csrf_token": token})[0] == 302, "Second trash operation failed")
         check(request("/admin/maintenance.php")[0] == 200, "Image maintenance page failed")
         check(request("/admin/maintenance.php", "POST", {"action": "start"})[0] == 403, "Maintenance without CSRF accepted")

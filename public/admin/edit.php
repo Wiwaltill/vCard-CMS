@@ -2,7 +2,7 @@
 
 require_once __DIR__ . '/../includes/functions.php';
 require_installed();
-require_login();
+require_login('card', $_GET['id'] ?? null);
 
 $config = get_config();
 $types = data_types($config);
@@ -27,6 +27,7 @@ if (!$current) {
 $current = array_replace(['vorname' => '', 'nachname' => '', 'position' => '', 'bild' => '', 'fields' => []], $current);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (isset($_POST['publication']) && !in_array($_POST['publication'],['draft','published'],true)) { http_response_code(422); exit('Ungültiger Veröffentlichungsstatus.'); }
 
     $oldPhoto = $contacts[$currentKey]['bild'] ?? '';
     $contact = contact_form_values($_POST, $config, $contacts[$currentKey]);
@@ -41,13 +42,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $contact['bild'] = $bild;
     }
 
+    $contact['_draft']=($_POST['publication']??(!empty($current['_draft'])?'draft':'published'))==='draft';
     $contact['id'] = $id;
+    if(!isset($contact['_slug']))$contact=refresh_contact_slug($contact,$contacts);
     $contacts[$currentKey] = $contact;
 
     save_contacts($contacts);
     if ($oldPhoto !== ($contact['bild'] ?? '')) remove_unreferenced_image($oldPhoto);
 
-    header('Location: ' . (isset($_POST['delete_bild']) ? '/admin/edit?id=' . rawurlencode($id) : '/admin'));
+    header('Location: ' . ((isset($_POST['delete_bild']) || !account_is_admin()) ? '/admin/edit?id=' . rawurlencode($id) : '/admin'));
     exit;
 }
 
@@ -59,7 +62,9 @@ include __DIR__ . '/../includes/header.php';
 
 ?>
 
+<?php if (!empty($current['_portal_name'])): ?><p class="text-body-secondary">SSO-Vorlage: <?= h($current['_portal_name']) ?> <?= h($current['_portal_username'] ?? '') ?> · Bitte Namen und Kontaktdaten prüfen.</p><?php endif; ?>
 <h1 class="mb-4"><?= h(admin_t('edit_contact', $config)) ?></h1>
+<?php include __DIR__.'/../includes/editor-publication.php'; ?>
 
 <div class="row g-4">
 <div class="col-lg-7">
@@ -144,6 +149,7 @@ include __DIR__ . '/../includes/header.php';
         <div class="form-text"><?= h(admin_t('image_replace', $config)) ?></div>
     </div>
 
+    <div class="mb-3"><label class="form-label" for="publication">Veröffentlichung</label><select class="form-select" name="publication" id="publication"><option value="draft" <?= !empty($current['_draft'])?'selected':'' ?>>Entwurf (nicht öffentlich)</option><option value="published" <?= empty($current['_draft'])?'selected':'' ?>>Veröffentlicht</option></select><div class="form-text"><?= h(maintenance_t('Der Status ändert sich erst mit Speichern.','The status changes only when you save.')) ?></div></div>
     <button class="btn btn-success"><?= h(admin_t('save', $config)) ?></button>
     <a href="/admin" class="btn btn-secondary"><?= h(admin_t('cancel', $config)) ?></a>
 

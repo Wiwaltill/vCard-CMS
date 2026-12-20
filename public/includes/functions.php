@@ -158,7 +158,7 @@ function get_config(): array
         'email_domain' => 'example.com',
         'email_pattern' => 'vorname.nachname',
         'admin_user' => 'admin',
-        'admin_password_hash' => password_hash('admin123', PASSWORD_DEFAULT),
+        'admin_password_hash' => $sample['admin_password_hash'] ?? password_hash('admin123', PASSWORD_DEFAULT),
         'installed' => false,
         'language' => 'auto',
         'theme' => 'classic',
@@ -197,6 +197,11 @@ function get_config(): array
     return $config;
 }
 
+function public_contacts(): array
+{
+    return array_values(array_filter(load_json('contacts.json', []), static fn($c)=>empty($c['_draft'])));
+}
+
 function load_contacts(): array
 {
     $contacts = load_json('contacts.json', []);
@@ -211,14 +216,55 @@ function load_contacts(): array
     return $contacts;
 }
 
+function contact_link_keys(array $contact): array
+{
+    $keys=array_merge([$contact['id']??'',$contact['_slug']??''],explode(',',is_string($contact['_link_aliases']??null)?$contact['_link_aliases']:''));
+    return array_values(array_unique(array_filter($keys,static fn($key)=>is_string($key)&&preg_match('/^[a-z0-9]{2,20}$/D',$key))));
+}
+function contact_slug(array $contact): string { return is_string($contact['_slug']??null)&&preg_match('/^[a-z0-9]{2,20}$/D',$contact['_slug'])?$contact['_slug']:($contact['id']??''); }
+function refresh_contact_slug(array $contact,array $others): array
+{
+    $reserved=[];
+    foreach(array_merge($others,reserved_contact_records()) as $other){
+        if(($other['id']??null)===($contact['id']??null))continue;
+        foreach(contact_link_keys($other) as $key)$reserved[]=['id'=>$key];
+    }
+    $slug=make_contact_id($contact['vorname']??'',$contact['nachname']??'',$reserved);
+    $aliases=contact_link_keys($contact);
+    $contact['_slug']=$slug;
+    $contact['_link_aliases']=implode(',',array_values(array_diff($aliases,[$slug])));
+    return $contact;
+}
+function public_contact_by_link(mixed $id): ?array
+{
+    if(!is_string($id)||!preg_match('/^[a-z0-9]{2,20}$/D',$id))return null;
+    foreach(public_contacts() as $contact)if(in_array($id,contact_link_keys($contact),true))return $contact;
+    return null;
+}
+function redirect_contact_alias(array $contact,string $requested,string $kind='card',string $format='svg'): void
+{
+    $slug=contact_slug($contact);
+    if($requested===$slug)return;
+    $path=match($kind){'vcard'=>'/'.$slug.'/vcard','qr'=>'/qr/'.$slug.'/'.$format,'manifest'=>'/manifest.webmanifest?id='.$slug,default=>'/'.$slug};
+    if($kind==='qr'&&isset($_GET['download']))$path.='?download=1';
+    header('Location: '.$path,true,308);exit;
+}
+
 function save_contacts(array $contacts): void
 {
+    $previous=[];foreach(load_json('contacts.json',[]) as $old)$previous[$old['id']]=$old;
+    foreach($contacts as &$contact){
+        $old=$previous[$contact['id']]??null;
+        if($old&&[($old['vorname']??''),($old['nachname']??'')]!==[($contact['vorname']??''),($contact['nachname']??'')])$contact=refresh_contact_slug(array_replace($contact,['_slug'=>contact_slug($old),'_link_aliases'=>$old['_link_aliases']??'']),$contacts);
+    }unset($contact);
     $deleted = reserved_contact_records();
     $reserved = array_column($deleted, 'id');
     foreach ($contacts as $contact) {
         if (in_array($contact['id'], $reserved, true)) throw new RuntimeException('Contact ID is reserved by a deleted contact.');
     }
-    save_json('contacts.json', array_merge(array_values($contacts), $deleted));
+    $all=array_merge(array_values($contacts),$deleted);
+    if(!valid_backup_contacts($all))throw new RuntimeException('Contact IDs and public addresses must be valid and unique.');
+    save_json('contacts.json', $all);
 }
 
 function contact_form_values(array $input, array $config, array $existing = []): array
@@ -275,9 +321,8 @@ function make_contact_id(string $vorname, string $nachname, array $contacts, ?st
     $id = $base;
     $counter = 2;
 
-    $existingIds = array_map(function ($contact) {
-        return $contact['id'] ?? '';
-    }, array_merge($contacts, reserved_contact_records()));
+    $existingIds=[];
+    foreach(array_merge($contacts,reserved_contact_records()) as $contact)$existingIds=array_merge($existingIds,contact_link_keys($contact));
 
     while (in_array($id, $existingIds, true) && $id !== $currentId) {
         $id = $base . $counter;
@@ -353,6 +398,7 @@ function email_pattern_label(string $pattern): string
 
 function contact_email(array $contact, array $config): string
 {
+    if ((!empty($contact['_draft']) || !empty($contact['_portal_binding'])) && !empty($contact['email_override']) && empty($contact['email'])) return '';
     if (!empty($contact['email_override']) && !empty($contact['email'])) {
         return $contact['email'];
     }
@@ -808,6 +854,15 @@ function is_logged_in(): bool
 {
     start_admin_session();
     $config = get_config();
+    if (isset($_SESSION['portal_auth'])) {
+        require_once __DIR__ . '/portal-sso.php';
+        $portal = portal_sso_config();
+        if ($portal && portal_sso_session($portal)) return true;
+        portal_sso_forget_avatar();
+        unset($_SESSION['portal_auth']);
+        // SSO must never fall back to a persistent local-login cookie.
+        return false;
+    }
     $fingerprint = auth_fingerprint($config);
     if (isset($_SESSION['admin_fingerprint']) && hash_equals($fingerprint, $_SESSION['admin_fingerprint'])
         && ($_SESSION['admin_expires'] ?? 0) > time()) return true;
@@ -825,13 +880,33 @@ function is_logged_in(): bool
     return false;
 }
 
-function require_login(): void
+function current_access(): ?array
+{
+    if (isset($_SESSION['portal_auth'])) {
+        require_once __DIR__.'/portal-sso.php';
+        $c=portal_sso_config();
+        if (!$c || !portal_sso_enabled($c) || ($_SESSION['portal_auth']['expires']??0)<=time() || ($_SESSION['portal_auth']['connection']??'')!==portal_sso_fingerprint($c)) return null;
+        return portal_sso_assignment($c,$_SESSION['portal_auth']['sub']??null);
+    }
+    if (isset($_SESSION['admin_fingerprint']) && hash_equals(auth_fingerprint(get_config()),$_SESSION['admin_fingerprint']) && ($_SESSION['admin_expires']??0)>time()) return ['role'=>'admin','card_id'=>''];
+    return null;
+}
+function account_is_admin(): bool { return (current_access()['role']??'')==='admin'; }
+function can_edit_contact(mixed $id): bool {
+    $access=current_access();
+    return $access && ($access['role']==='admin' || (is_string($id) && $id!=='' && $id===$access['card_id']));
+}
+function require_login(string $scope = 'admin', mixed $id = null): void
 {
     if (!is_logged_in()) {
         header('Location: /admin/login');
         exit;
     }
     if ($_SERVER['REQUEST_METHOD'] === 'POST') require_csrf();
+    if (($scope === 'admin' && !account_is_admin()) || ($scope === 'card' && !can_edit_contact($id)) || !in_array($scope,['admin','card','account'],true)) {
+        http_response_code(403);
+        exit('Keine Berechtigung für diesen Bereich oder diese vCard.');
+    }
 }
 
 function h(?string $value): string
@@ -964,7 +1039,7 @@ function admin_t(string $key, ?array $config = null): string
 {
     static $dict = [
         'de' => [
-            'search'=>'Suchen','search_placeholder'=>'Name, Position, E-Mail oder Kontaktfeld','all_positions'=>'Alle Positionen','per_page'=>'Pro Seite','reset_filters'=>'Filter zurücksetzen','no_contacts_found'=>'Keine passenden Kontakte gefunden.','pagination'=>'Kontaktseiten','page'=>'Seite','first_page'=>'Erste Seite','previous_page'=>'Vorherige Seite','next_page'=>'Nächste Seite','last_page'=>'Letzte Seite','live_preview'=>'Live-Vorschau','draft'=>'Entwurf','preview_help'=>'Änderungen erscheinen hier vor dem Speichern.','preview_loading'=>'Vorschau wird aktualisiert …','preview_error'=>'Vorschau nicht verfügbar. Bitte neu laden und erneut anmelden.','stable_link'=>'Dieser Kontaktlink bleibt auch bei Namensänderungen erhalten:','preview_requires_js'=>'Für die Live-Vorschau bitte JavaScript aktivieren.',
+            'search'=>'Suchen','search_placeholder'=>'Name, Position, E-Mail oder Kontaktfeld','all_positions'=>'Alle Positionen','per_page'=>'Pro Seite','reset_filters'=>'Filter zurücksetzen','no_contacts_found'=>'Keine passenden Kontakte gefunden.','pagination'=>'Kontaktseiten','page'=>'Seite','first_page'=>'Erste Seite','previous_page'=>'Vorherige Seite','next_page'=>'Nächste Seite','last_page'=>'Letzte Seite','live_preview'=>'Live-Vorschau','draft'=>'Entwurf','preview_help'=>'Änderungen erscheinen hier vor dem Speichern.','preview_loading'=>'Vorschau wird aktualisiert …','preview_error'=>'Vorschau nicht verfügbar. Bitte neu laden und erneut anmelden.','stable_link'=>'Aktuelle Hauptadresse (ältere Links werden weitergeleitet):','preview_requires_js'=>'Für die Live-Vorschau bitte JavaScript aktivieren.',
             'contacts'=>'Kontakte','data_types'=>'Datentypen','settings'=>'Einstellungen','logout'=>'Logout','backup'=>'Backup','csv'=>'CSV','api'=>'API',
             'appearance_language'=>'Darstellung & Sprache','language'=>'Sprache','language_auto'=>'Automatisch nach Browser','german'=>'Deutsch','english'=>'English','theme'=>'Theme','color_mode'=>'Farbmodus','auto'=>'Auto','light'=>'Hell','dark'=>'Dunkel','pwa_enable'=>'PWA aktivieren','save'=>'Speichern',
             'company_data'=>'Firmendaten','links'=>'Links','email_auto'=>'E-Mail Automatik','user_admin'=>'Nutzerverwaltung','saved'=>'Einstellungen gespeichert.',
@@ -977,7 +1052,7 @@ function admin_t(string $key, ?array $config = null): string
             'text'=>'Text','website'=>'Website','social_media'=>'Social Media','regen_token'=>'Token neu erzeugen','login_title'=>'Admin Login','first_name_pattern'=>'Vorname','last_name_pattern'=>'Nachname','initials_pattern'=>'Initialen','first_last_pattern'=>'Vorname.Nachname','initial_last_pattern'=>'Initial.Nachname','first_last_underscore_pattern'=>'Vorname_Nachname','firstlast_pattern'=>'VornameNachname','key'=>'Key','vcard_field'=>'vCard-Feld','csv_import_export'=>'CSV Import/Export','export_contacts_csv'=>'Kontakte als CSV exportieren','import_csv'=>'CSV importieren','csv_import_help'=>'Trennzeichen: Semikolon. Vorhandene Kontakte werden über die Spalte id aktualisiert.','start_import'=>'Import starten'
         ],
         'en' => [
-            'search'=>'Search','search_placeholder'=>'Name, position, email or contact field','all_positions'=>'All positions','per_page'=>'Per page','reset_filters'=>'Reset filters','no_contacts_found'=>'No matching contacts found.','pagination'=>'Contact pages','page'=>'Page','first_page'=>'First page','previous_page'=>'Previous page','next_page'=>'Next page','last_page'=>'Last page','live_preview'=>'Live preview','draft'=>'Draft','preview_help'=>'See your changes here before saving.','preview_loading'=>'Updating preview …','preview_error'=>'Preview unavailable. Please reload and sign in again.','stable_link'=>'This contact link stays the same when the name changes:','preview_requires_js'=>'Enable JavaScript to see the live preview.',
+            'search'=>'Search','search_placeholder'=>'Name, position, email or contact field','all_positions'=>'All positions','per_page'=>'Per page','reset_filters'=>'Reset filters','no_contacts_found'=>'No matching contacts found.','pagination'=>'Contact pages','page'=>'Page','first_page'=>'First page','previous_page'=>'Previous page','next_page'=>'Next page','last_page'=>'Last page','live_preview'=>'Live preview','draft'=>'Draft','preview_help'=>'See your changes here before saving.','preview_loading'=>'Updating preview …','preview_error'=>'Preview unavailable. Please reload and sign in again.','stable_link'=>'Current address (older links redirect here):','preview_requires_js'=>'Enable JavaScript to see the live preview.',
             'contacts'=>'Contacts','data_types'=>'Data types','settings'=>'Settings','logout'=>'Logout','backup'=>'Backup','csv'=>'CSV','api'=>'API',
             'appearance_language'=>'Appearance & language','language'=>'Language','language_auto'=>'Automatic based on browser','german'=>'German','english'=>'English','theme'=>'Theme','color_mode'=>'Color mode','auto'=>'Auto','light'=>'Light','dark'=>'Dark','pwa_enable'=>'Enable PWA','save'=>'Save',
             'company_data'=>'Company data','links'=>'Links','email_auto'=>'Email automation','user_admin'=>'User administration','saved'=>'Settings saved.',
@@ -1002,7 +1077,7 @@ function public_base_url(): string
 
 function contact_url(array $contact): string
 {
-    return public_base_url() . '/' . rawurlencode($contact['id'] ?? '');
+    return public_base_url() . '/' . rawurlencode(contact_slug($contact));
 }
 
 function api_token(array $config): string
@@ -1157,11 +1232,14 @@ function valid_backup_config(array $config): bool
 function valid_backup_contacts(array $contacts): bool
 {
     if ($contacts !== [] && array_keys($contacts) !== range(0, count($contacts) - 1)) return false;
-    $seen = [];
+    $seen = []; $links=[];
     foreach ($contacts as $contact) {
         if (!is_array($contact) || !is_string($contact['id'] ?? null)
             || !preg_match('/^[a-z0-9]{2,20}$/D', $contact['id']) || isset($seen[$contact['id']])) return false;
         $seen[$contact['id']] = true;
+        if(isset($contact['_slug'])&&(!is_string($contact['_slug'])||!preg_match('/^[a-z0-9]{2,20}$/D',$contact['_slug'])))return false;
+        if(isset($contact['_link_aliases'])&&(!is_string($contact['_link_aliases'])||($contact['_link_aliases']!==''&&!preg_match('/^[a-z0-9]{2,20}(?:,[a-z0-9]{2,20})*$/D',$contact['_link_aliases']))))return false;
+        foreach(contact_link_keys($contact) as $link){if(isset($links[$link])&&$links[$link]!==$contact['id'])return false;$links[$link]=$contact['id'];}
         foreach ($contact as $key => $value) {
             if ($key === 'fields') {
                 if (!is_array($value)) return false;
@@ -1223,12 +1301,20 @@ function restore_backup_zip(string $tmp): bool
         }
         if (!isset($json['config.json'], $json['contacts.json'])
             || !valid_backup_config($json['config.json']) || !valid_backup_contacts($json['contacts.json'])) return false;
+        // Restoring an older copy of the same identity must retain newer shared links.
+        $history=[];foreach(load_json_file_path(data_path('contacts.json'),[]) as $record)$history[$record['id']]=contact_link_keys($record);
+        foreach($json['contacts.json'] as &$record){
+            $keys=array_unique(array_merge(contact_link_keys($record),$history[$record['id']]??[]));
+            $aliases=implode(',',array_diff($keys,[contact_slug($record)]));
+            if($aliases!==''||isset($record['_link_aliases']))$record['_link_aliases']=$aliases;
+        }unset($record);
         // Keep previously retired QR targets absent from an older backup reserved.
         $restoredIds = array_column($json['contacts.json'], 'id');
         foreach (reserved_contact_records() as $record) {
             if (!empty($record['_purged_at']) && !in_array($record['id'], $restoredIds, true)) $json['contacts.json'][] = $record;
         }
         // Validate everything before modifying live data; preserve a rollback snapshot.
+        if(!valid_backup_contacts($json['contacts.json']))return false;
         if (make_backup_zip() === '') return false;
         foreach (['config.json', 'contacts.json', 'remember.json'] as $file) {
             $target = data_path($file);
@@ -1338,7 +1424,7 @@ function purge_trashed_contact(string $id): bool
     $contacts = load_json_file_path(data_path('contacts.json'), []);
     foreach ($contacts as $key => $contact) {
         if (($contact['id'] ?? '') === $id && !empty($contact['_deleted_at']) && empty($contact['_purged_at'])) {
-            $contacts[$key] = ['id' => $id, '_deleted_at' => $contact['_deleted_at'], '_purged_at' => gmdate('c')];
+            $contacts[$key] = ['id' => $id, '_slug'=>contact_slug($contact), '_link_aliases'=>$contact['_link_aliases']??'', '_deleted_at' => $contact['_deleted_at'], '_purged_at' => gmdate('c')];
             save_json('contacts.json', array_values($contacts));
             remove_unreferenced_image($contact['bild'] ?? '');
             return true;

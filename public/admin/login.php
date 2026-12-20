@@ -5,7 +5,13 @@ start_admin_session();
 require_installed();
 
 $config = get_config();
-$error = '';
+require_once __DIR__ . '/../includes/portal-sso.php';
+$error = $_SESSION['portal_error'] ?? '';
+unset($_SESSION['portal_error']);
+$portal = portal_sso_config();
+$localLogin=!portal_sso_enabled($portal)||($_GET['local']??'')==='1';
+if(!$localLogin&&$_SERVER['REQUEST_METHOD']==='GET'&&$error===''){header('Location: /portal-login',true,303);exit;}
+if(!$localLogin&&$_SERVER['REQUEST_METHOD']==='POST'){http_response_code(403);exit('Bitte über das Produktionsportal anmelden.');}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
@@ -27,6 +33,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($validUser && $validPassword) {
         start_admin_session();
         session_regenerate_id(true);
+        portal_sso_forget_avatar();
+        unset($_SESSION['portal_auth'], $_SESSION['portal_pending']);
         $_SESSION['csrf'] = bin2hex(random_bytes(32));
         $_SESSION['admin_fingerprint'] = auth_fingerprint($config);
         $_SESSION['admin_expires'] = time() + 8 * 3600;
@@ -49,6 +57,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $error = admin_t('login_failed', $config);
 }
 
+$config = portal_display_config($config);
+
 ?>
 <!DOCTYPE html>
 <html lang="<?= h(admin_lang($config)) ?>">
@@ -60,40 +70,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
 
-    <title><?= h(admin_t('login_title', $config)) ?></title><link rel="icon" type="image/svg+xml" href="/assets/icons/vcard-cms.svg?v=1">
+    <title><?= h(maintenance_t('Anmelden', 'Sign in')) ?></title><link rel="icon" type="image/svg+xml" href="/assets/icons/vcard-cms.svg?v=1">
+<?php $uiConfig=$config; include __DIR__.'/../includes/admin-theme.php'; ?>
 </head>
 
-<body class="bg-light">
+<body class="vcard-admin vcard-login">
 
-    <div class="container py-5">
+    <main id="main-content">
 
-        <div class="card shadow mx-auto" style="max-width:420px;">
+        <div class="card portal-login-card shadow-sm">
             <div class="card-body">
 
                 <?php if (!empty($config['company_logo'])): ?>
                     <div class="text-center mb-4">
                         <a href="<?= h($config['logo_link']) ?>" target="_blank" rel="noopener">
-                            <img src="<?= h($config['company_logo']) ?>" alt="Logo" style="max-height:90px; max-width:220px;">
+                            <img src="<?= h($config['company_logo']) ?>" alt="Logo" class="portal-login-logo">
                         </a>
                     </div>
                 <?php endif; ?>
 
-                <h1 class="h4 mb-4 text-center"><?= h(admin_t('login_title', $config)) ?></h1>
+                <h1 class="h4 mb-4 text-center"><?= h(maintenance_t('Anmelden', 'Sign in')) ?></h1>
+                <p class="text-center text-body-secondary mb-4">vCard CMS · <?= h($config['company_name']) ?></p>
 
                 <?php if ($error): ?>
                     <div class="alert alert-danger"><?= h($error) ?></div>
                 <?php endif; ?>
 
+                <?php if (portal_sso_enabled($portal)): ?>
+                    <a class="btn btn-primary w-100 mb-3" href="/portal-login">Mit dem Produktionsportal anmelden</a>
+
+                <?php endif; ?>
+                <?php if($localLogin): ?>
                 <form method="post"><?= csrf_field() ?>
 
                     <div class="mb-3">
-                        <label class="form-label"><?= h(admin_t('username', $config)) ?></label>
-                        <input type="text" name="username" class="form-control" required autocomplete="username">
+                        <label class="form-label" for="username"><?= h(admin_t('username', $config)) ?></label>
+                        <input type="text" id="username" name="username" class="form-control" required autocomplete="username">
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label"><?= h(admin_t('password', $config)) ?></label>
-                        <input type="password" name="password" class="form-control" required autocomplete="current-password">
+                        <label class="form-label" for="password"><?= h(admin_t('password', $config)) ?></label>
+                        <input type="password" id="password" name="password" class="form-control" required autocomplete="current-password">
                     </div>
 
                     <div class="form-check mb-3">
@@ -103,16 +120,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </label>
                     </div>
 
-                    <button class="btn btn-primary w-100">
+                    <button class="btn <?= portal_sso_enabled($portal)?'btn-outline-primary':'btn-primary' ?> w-100">
                         <?= h(admin_t('login', $config)) ?>
                     </button>
 
                 </form>
+                <?php endif; ?>
 
             </div>
         </div>
 
-    </div>
+    </main>
 
 </body>
 

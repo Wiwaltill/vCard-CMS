@@ -1,6 +1,9 @@
 <?php
+require_once __DIR__ . '/portal-sso.php';
+$config = portal_display_config($config);
 $pageUrl = contact_url($card);
-$qrUrl = '/qr/' . rawurlencode($card['id'] ?? '') . '/svg';
+$publicId=contact_slug($card);
+$qrUrl = '/qr/' . rawurlencode($publicId) . '/svg';
 $lang = !empty($isPreview) ? admin_lang($config) : app_lang($config);
 $theme = theme_name($config);
 $mode = theme_mode($config);
@@ -19,7 +22,7 @@ $email = contact_email($card, $config);
     <meta name="robots" content="noindex,nofollow,noarchive">
     <meta name="theme-color" content="<?= h($config['company_color']) ?>">
     <?php if (empty($isPreview) && !empty($config['pwa_enabled'])): ?>
-        <link rel="manifest" href="/manifest.webmanifest?id=<?= h($card['id'] ?? '') ?>">
+        <link rel="manifest" href="/manifest.webmanifest?id=<?= h($publicId) ?>">
         <link rel="apple-touch-icon" href="/assets/icons/icon.svg"><?php endif; ?>
 
     <title>Kontaktinformationen: <?= h($name) ?> | <?= h($config['company_name']) ?></title>
@@ -64,7 +67,7 @@ $email = contact_email($card, $config);
             z-index: 50;
             height: 64px;
             border-bottom: 1px solid rgba(17, 24, 39, .1);
-            background: rgba(var(--bs-body-bg-rgb), .72);
+            background: <?= isset($config['header_color']) ? h($config['header_color']) : 'rgba(var(--bs-body-bg-rgb), .72)' ?>;
             backdrop-filter: blur(6px);
         }
 
@@ -316,6 +319,9 @@ $email = contact_email($card, $config);
                 justify-content: flex-start;
             }
         }
+        <?php if (isset($config['header_color'])): ?>
+        .site-header, [data-bs-theme="dark"] .site-header { background: <?= h($config['header_color']) ?>; color: <?= portal_header_text($config['header_color']) ?>; }
+        <?php endif; ?>
     </style>
 </head>
 
@@ -381,7 +387,7 @@ $email = contact_email($card, $config);
 
                     <?php if (empty($isPreview)): ?>
                     <div class="actions">
-                        <a href="/<?= h($card['id']) ?>/vcard" class="btn btn-company">
+                        <a href="/<?= h($publicId) ?>/vcard" class="btn btn-company">
                             <?= h(t('save_contact', $config)) ?>
                         </a>
 
@@ -434,7 +440,7 @@ $email = contact_email($card, $config);
                 <div class="modal-body text-center">
                     <img src="<?= h($qrUrl) ?>" alt="QR-Code" class="img-fluid mb-3">
                     <p class="small text-body-secondary"><?= h($pageUrl) ?></p>
-                    <div class="d-flex justify-content-center gap-2"><a class="btn btn-sm btn-outline-primary" href="/qr/<?= h($card['id']) ?>/png?download=1" download="qr-<?= h($card['id']) ?>.png"><?= h(t('download_png', $config)) ?></a><a class="btn btn-sm btn-outline-primary" href="/qr/<?= h($card['id']) ?>/svg?download=1" download="qr-<?= h($card['id']) ?>.svg"><?= h(t('download_svg', $config)) ?></a></div>
+                    <div class="d-flex justify-content-center gap-2"><a class="btn btn-sm btn-outline-primary" href="/qr/<?= h($publicId) ?>/png?download=1" download="qr-<?= h($publicId) ?>.png"><?= h(t('download_png', $config)) ?></a><a class="btn btn-sm btn-outline-primary" href="/qr/<?= h($publicId) ?>/svg?download=1" download="qr-<?= h($publicId) ?>.svg"><?= h(t('download_svg', $config)) ?></a></div>
                 </div>
 
             </div>

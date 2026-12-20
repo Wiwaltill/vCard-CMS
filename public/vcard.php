@@ -1,16 +1,20 @@
 <?php
+header('Cache-Control: no-store');
 
 require_once __DIR__ . '/includes/functions.php';
 require_installed();
 
-$config = get_config();
-$contacts = load_json('contacts.json', []);
+require_once __DIR__ . '/includes/portal-sso.php';
+$config = portal_display_config(get_config());
+$resolved=public_contact_by_link($_GET['id']??null);
+if($resolved)redirect_contact_alias($resolved,$_GET['id'],'vcard');
+$contacts = $resolved?[$resolved]:[];
 
 $id = $_GET['id'] ?? '';
 
 foreach ($contacts as $contact) {
 
-    if (($contact['id'] ?? '') === $id) {
+    if (contact_slug($contact) === $id) {
 
         $vorname = vcard_escape($contact['vorname'] ?? '');
         $nachname = vcard_escape($contact['nachname'] ?? '');
