@@ -26,7 +26,7 @@ $systemActive=in_array($activePage,array_column($systemLinks,0),true);
 <meta charset="UTF-8">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>vCard CMS · <?= h($headerConfig['company_name']) ?></title><link rel="icon" type="image/svg+xml" href="/assets/icons/vcard-cms.svg?v=1">
+<title><?= h('vCard CMS' . ($headerConfig['company_name'] !== '' ? ' · ' . $headerConfig['company_name'] : '')) ?></title><link rel="icon" type="image/svg+xml" href="/assets/icons/vcard-cms.svg?v=1">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
 <?php $uiConfig=$headerConfig; include __DIR__.'/admin-theme.php'; ?>

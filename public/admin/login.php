@@ -70,7 +70,7 @@ $config = portal_display_config($config);
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
 
-    <title><?= h(maintenance_t('Anmelden', 'Sign in')) ?></title><link rel="icon" type="image/svg+xml" href="/assets/icons/vcard-cms.svg?v=1">
+    <title><?= h(maintenance_t('Anmelden', 'Sign in') . ' · vCard CMS' . ($config['company_name'] !== '' ? ' · ' . $config['company_name'] : '')) ?></title><link rel="icon" type="image/svg+xml" href="/assets/icons/vcard-cms.svg?v=1">
 <?php $uiConfig=$config; include __DIR__.'/../includes/admin-theme.php'; ?>
 </head>
 
