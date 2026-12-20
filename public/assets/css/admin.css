@@ -40,7 +40,7 @@
 .app-navbar .nav-link { display: flex; align-items: center; gap: .45rem; padding-inline: .65rem; border-radius: .45rem; white-space: nowrap; }
 .app-navbar button.nav-link { border: 0; background: transparent; }
 .app-navbar .nav-link:is(:hover, :focus-visible, .active) { text-decoration: underline; text-underline-offset: .25em; }
-.app-navbar .navbar-toggler { color: var(--portal-header-ink); padding: .3rem .6rem; }
+
 .app-navbar :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .app-navbar .dropdown-item { display: flex; align-items: center; gap: .45rem; white-space: normal; overflow-wrap: anywhere; }
 .app-navbar .dropdown-item > i { flex: none; width: 1.2em; text-align: center; }
@@ -97,3 +97,15 @@
 /* Keep header backgrounds inside the rounded card outline without clipping menus. */
 .vcard-admin .card { --bs-card-border-radius: 1rem; --bs-card-inner-border-radius: 1rem; }
 .vcard-admin .card > .card-header:first-child { border-radius: var(--bs-card-inner-border-radius) var(--bs-card-inner-border-radius) 0 0; }
+
+/* Consistent mobile navigation across the portal tools. */
+.navbar .navbar-toggler {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: .3rem .6rem;
+    color: var(--bs-navbar-color);
+    border-color: color-mix(in srgb, currentColor 35%, transparent);
+}
+.navbar .navbar-toggler :is(i, svg) { width: 1.5rem; height: 1.5rem; font-size: 1.5rem; line-height: 1; }
+@media (min-width: 1200px) { .navbar.navbar-expand-xl .navbar-toggler { display: none; } }
