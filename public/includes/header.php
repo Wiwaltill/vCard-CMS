@@ -22,7 +22,7 @@ $systemActive=in_array($activePage,array_column($systemLinks,0),true);
 ?>
 <!DOCTYPE html>
 <html lang="<?= h(admin_lang($headerConfig)) ?>" data-bs-theme="<?= h(initial_bs_theme($headerConfig)) ?>" data-bs-theme-mode="<?= h(theme_mode($headerConfig)) ?>">
-<head><script src="/assets/js/password-visibility.js" defer></script>
+<head><link rel="stylesheet" href="/assets/js/password-visibility.css?v=2"><script src="/assets/js/password-visibility.js?v=2" defer></script>
 <meta charset="UTF-8">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1">
