@@ -243,25 +243,6 @@ Die Funktionstests prüfen Suche, Pagination, Domain-Erkennung, Bildverarbeitung
 
 Die tatsächliche Browser-Verkleinerung zusätzlich mit Foto-Upload und Bildmigration im Browser prüfen; sie wird durch diese Skripte nicht vollständig abgedeckt. GitHub Actions prüft Syntax, Funktionen und Sicherheitsfälle mit PHP 8.2 und 8.4.
 
-## Anwendung über GitHub aktualisieren
-
-Unter **Admin → Updates** kannst du veröffentlichte stabile Releases aus `Wiwaltill/vCard-CMS` prüfen und installieren. Die installierte Version steht in `public/includes/version.json`; der erste Stand mit Updater ist **1.0.0**. Der Updater wird einmal zusammen mit dieser Version auf den Server übertragen. Danach erfolgen Code-Updates über die Adminseite.
-
-- **Auf Updates prüfen** fragt GitHub ab und zeigt Version, Prüfzeitpunkt und Release-Hinweise. Ohne veröffentlichtes Release erscheint ein entsprechender Hinweis. Ein Push auf `main` allein ist kein installierbares Release.
-- **Release installieren** prüft das Release erneut und lädt den ZIP-Quellcode des konkreten Tag-Commits. Vorschauversionen, ältere Versionen, abweichende Versionsangaben, unsichere ZIP-Pfade und unpassende PHP-Anforderungen werden abgewiesen.
-- Vor dem ersten Schreibvorgang werden ein Daten-Backup im normalen Backup-Bereich und ein separates Backup der ersetzten Programmdateien erstellt. Kontakte einschließlich reservierter QR-IDs, Einstellungen, Fotos, Logo, Sitzungsdaten und vorhandene Backups werden nicht aus dem Release überschrieben.
-- **Vorherigen Code wiederherstellen** setzt den letzten Update-Schritt zurück. Nutzdaten und seit dem Update hinzugefügte Kontakte bleiben erhalten. Alle Code-Backups lassen sich herunterladen; im ZIP stehen die alten Dateien unter `files/` und die Angaben zu neu hinzugefügten Dateien in `manifest.json`.
-- Bei einem Schreibfehler wird der Code automatisch zurückgesetzt. Nach einem harten Abbruch sperrt die Wartungsmarkierung die übrigen PHP-Seiten mit `503`; `/admin/update` bleibt zur administrativen Wiederherstellung verfügbar. Falls selbst die Updater-Seite beschädigt ist, die gesicherten Dateien per FTP wiederherstellen und erst danach `data/update-in-progress.json` entfernen.
-
-Der Webserver benötigt **ZipArchive**, ausgehendes **HTTPS** über cURL oder PHP-URL-Streams und Schreibrechte für `public/`, die beiden Beispieldateien unter `data/` und die privaten Update-Verzeichnisse. TLS-Zertifikate werden geprüft. Downloads sind auf 32 MiB und entpackte Pakete auf 100 MiB begrenzt; Dateien werden einzeln verarbeitet. Der Updater installiert nur Programmdateien unter `public/` ohne `uploads/` sowie die beiden `data/*.sample.json`-Dateien. Eigene Änderungen an Dateien, die auch zum Release gehören, können überschrieben werden. Dateien, die ein früheres Updater-Release verwaltet hat und das neue Release entfernt, werden mitgesichert und gelöscht; sonstige eigene Dateien bleiben stehen.
-
-Für ein neues Release:
-
-1. `version` in `public/includes/version.json` erhöhen, beispielsweise auf `1.1.0`; bei Bedarf auch `php_min` anpassen.
-2. Änderungen pushen und die GitHub-Prüfungen einschließlich der Updater-Tests abwarten.
-3. Auf GitHub ein stabiles Release mit dem dazu passenden Tag **`v1.1.0`** am geprüften Commit veröffentlichen. Kurze Tags wie `2.0` oder `v2.0` entsprechen `2.0.0`. Der Tag muss zur Versionsdatei passen; ein zusätzliches ZIP-Asset ist nicht nötig.
-4. Auf dem Webserver unter **Admin → Updates** prüfen und installieren.
-
 ## Updates der Abhängigkeiten
 
 Unter **GitHub → Actions → Vendor update check** stehen die eingebundenen Versionen von `php-qrcode` und `php-settings-container` sowie deren neueste stabile Releases. Der Check ist wöchentlich für Montag um **07:23 UTC** geplant und lässt sich über **Run workflow** manuell starten. Neue Releases erscheinen als Warnung und in der Zusammenfassung des Laufs. Ein fehlgeschlagener API-Abruf wird als Fehler gemeldet, nicht als „aktuell“ gewertet. Der Check erstellt keine Issues und verändert keine Vendor-Dateien.
@@ -304,3 +285,5 @@ Voraussetzungen: PHP 8.2+, ZipArchive, HTTPS-Zugriff auf GitHub (cURL oder HTTPS
 Release-Erstellung: Die Versionsnummer im Manifest muss dem stabilen Tag entsprechen (`1.2`, `v1.2.0` und `1.2.0` werden zu `1.2.0` normalisiert). Produktionsportal, Stromplaner und Production Cloud verwenden `portal-version.json`; vCard CMS verwendet weiter `public/includes/version.json`. Ein Release muss den gemeinsamen Kern inklusive Browserdatei sowie alle app-spezifischen Einstiegspunkte enthalten. Private Laufzeitdateien gehören niemals in das Release. Die neuen Manifeste starten beim vorhandenen Stromplaner-Stand 2.0.0, bei SSO und Production Cloud als Updater-Basis bei 1.0.0; sie erklären keinen älteren, noch nicht gebündelten GitHub-Stand automatisch zum installierbaren Update.
 
 Private Status- und Backup-Pfade: Produktionsportal `.portal-updater/` oberhalb von `public/`; Production Cloud `.portal-updater/` im privaten `storage`-Ordner; Stromplaner im vorhandenen `UPDATE_BACKUP_DIR` beziehungsweise dessen bisherigem privaten Standardordner außerhalb des Webroots; vCard CMS weiterhin im privaten `data/`-Ordner. Statusdateien und Backups nicht öffentlich ausliefern und bei manueller Aktualisierung erhalten.
+
+Footer und Updates verwenden gemeinsame Vorlagen in `portal-updater/`: Copyright, GitHub und für Admins Updates. Der Footer führt keine Release-Abfragen durch und zeigt keine ungeprüfte „Aktuell“-Plakette. Die Versionsanzeige steht ausschließlich auf der Update-Seite. Der alte vCard-Updater wurde entfernt; beim ersten Update wird seine Datei ebenfalls mitgesichert und gelöscht.
