@@ -158,6 +158,7 @@ function get_config(): array
         'email_domain' => 'example.com',
         'email_pattern' => 'vorname.nachname',
         'admin_user' => 'admin',
+        'admin_email' => '',
         'admin_password_hash' => $sample['admin_password_hash'] ?? password_hash('admin123', PASSWORD_DEFAULT),
         'installed' => false,
         'language' => 'auto',
@@ -836,6 +837,16 @@ function require_csrf(): void
         http_response_code(403);
         exit('Invalid form token. Reload the page and try again.');
     }
+}
+
+function local_login_identifier_matches(array $config, string $identifier): bool
+{
+    $identifier = trim($identifier);
+    if ($identifier === '' || strlen($identifier) > 254) return false;
+    if (hash_equals($config['admin_user'] ?? 'admin', $identifier)) return true;
+    $email = $config['admin_email'] ?? '';
+    return is_string($email) && $email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)
+        && hash_equals(strtolower($email), strtolower($identifier));
 }
 
 function auth_fingerprint(array $config): string

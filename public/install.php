@@ -31,6 +31,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $emailDomain = preg_replace('/^@/', '', $emailDomain);
     $emailPattern = $_POST['email_pattern'] ?? 'vorname.nachname';
     $adminUser = trim($_POST['admin_user'] ?? '');
+    $adminEmail = is_string($_POST['admin_email'] ?? '') ? strtolower(trim($_POST['admin_email'] ?? '')) : 'invalid';
+    if ($adminEmail !== '' && (strlen($adminEmail) > 254 || !filter_var($adminEmail, FILTER_VALIDATE_EMAIL))) $errors[] = 'Bitte eine gültige Admin-E-Mail-Adresse eingeben.';
     $adminPassword = $_POST['admin_password'] ?? '';
     $adminPasswordRepeat = $_POST['admin_password_repeat'] ?? '';
 
@@ -73,6 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $config['email_domain'] = $emailDomain;
         $config['email_pattern'] = $emailPattern;
         $config['admin_user'] = $adminUser;
+        $config['admin_email'] = $adminEmail;
         $config['admin_password_hash'] = password_hash($adminPassword, PASSWORD_DEFAULT);
         $config['installed'] = true;
         $config['api_token'] = bin2hex(random_bytes(24));
@@ -253,6 +256,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <div class="col-md-4 mb-3">
                             <label class="form-label">Benutzername</label>
                             <input type="text" name="admin_user" class="form-control" value="<?= h($_POST['admin_user'] ?? 'admin') ?>" required>
+                            <label class="form-label mt-3">Admin-E-Mail (optional)</label><input type="email" name="admin_email" maxlength="254" class="form-control" value="<?= h($_POST['admin_email'] ?? '') ?>">
                         </div>
 
                         <div class="col-md-4 mb-3">

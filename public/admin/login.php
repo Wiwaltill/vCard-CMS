@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit('Invalid credentials.');
     }
 
-    $validUser = hash_equals($config['admin_user'] ?? 'admin', $user);
+    $validUser = local_login_identifier_matches($config, $user);
     $validPassword = false;
 
     if (!empty($config['admin_password_hash'])) {
@@ -104,8 +104,8 @@ $config = portal_display_config($config);
                 <form method="post"><?= csrf_field() ?>
 
                     <div class="mb-3">
-                        <label class="form-label" for="username"><?= h(admin_t('username', $config)) ?></label>
-                        <input type="text" id="username" name="username" class="form-control" required autocomplete="username">
+                        <label class="form-label" for="username"><?= h(maintenance_t('Benutzername oder E-Mail', 'Username or email')) ?></label>
+                        <input type="text" id="username" name="username" class="form-control" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254">
                     </div>
 
                     <div class="mb-3">

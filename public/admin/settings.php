@@ -26,6 +26,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $config['email_domain'] = preg_replace('/^@/', '', $config['email_domain']);
     $config['email_pattern'] = $_POST['email_pattern'];
     $config['admin_user'] = trim($_POST['admin_user']);
+    $adminEmail = $_POST['admin_email'] ?? ($config['admin_email'] ?? '');
+    if (!is_string($adminEmail) || strlen($adminEmail) > 254 || (trim($adminEmail) !== '' && !filter_var(trim($adminEmail), FILTER_VALIDATE_EMAIL))) {
+        http_response_code(422); exit('Bitte eine gültige Admin-E-Mail-Adresse eingeben.');
+    }
+    $config['admin_email'] = strtolower(trim($adminEmail));
     $config['language'] = in_array(($_POST['language'] ?? 'auto'), ['auto', 'de', 'en'], true) ? $_POST['language'] : 'auto';
     $config['theme'] = in_array(($_POST['theme'] ?? 'classic'), ['classic', 'minimal', 'glass'], true) ? $_POST['theme'] : 'classic';
     if(!$brandingLocked)$config['theme_mode'] = in_array(($_POST['theme_mode'] ?? 'auto'), ['auto', 'light', 'dark'], true) ? $_POST['theme_mode'] : 'auto';
@@ -184,6 +189,9 @@ include __DIR__ . '/../includes/header.php';
                 <div class="col-md-6 mb-3">
                     <label class="form-label"><?= h(admin_t('admin_username', $config)) ?></label>
                     <input type="text" name="admin_user" value="<?= h($config['admin_user']) ?>" class="form-control" required>
+                    <label class="form-label mt-3"><?= h(maintenance_t('Admin-E-Mail (optional)', 'Admin email (optional)')) ?></label>
+                    <input type="email" name="admin_email" value="<?= h($config['admin_email'] ?? '') ?>" maxlength="254" class="form-control" autocomplete="email">
+                    <div class="form-text"><?= h(maintenance_t('Alternativ zum Benutzernamen für die lokale Anmeldung.', 'Alternative to the username for local sign-in.')) ?></div>
                 </div>
 
                 <div class="col-md-6 mb-3">
