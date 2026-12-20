@@ -13,7 +13,7 @@ $config = get_config();
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
 
-    <title><?= h($config['company_name']) ?> Admin</title>
+    <title><?= h($config['company_name']) ?> Admin</title><link rel="icon" type="image/svg+xml" href="/assets/icons/vcard-cms.svg?v=1">
 
     <style>
         :root {

@@ -60,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
 
-    <title><?= h(admin_t('login_title', $config)) ?></title>
+    <title><?= h(admin_t('login_title', $config)) ?></title><link rel="icon" type="image/svg+xml" href="/assets/icons/vcard-cms.svg?v=1">
 </head>
 
 <body class="bg-light">
