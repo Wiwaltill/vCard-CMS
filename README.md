@@ -79,7 +79,7 @@ Die Anwendung verwendet absolute URL-Pfade wie `/admin` und `/uploads`. Für die
 
 ### 4. Assistent aufrufen
 
-`https://deine-domain.de/install` öffnen und Firmenangaben, E-Mail-Konfiguration sowie einen eigenen Admin-Benutzernamen und ein Passwort festlegen. Der Assistent verlangt mindestens acht Passwortzeichen und startet mit einer leeren Kontaktliste.
+`https://cards.example.org/install` öffnen und Firmenangaben, E-Mail-Konfiguration sowie einen eigenen Admin-Benutzernamen und ein Passwort festlegen. Der Assistent verlangt mindestens acht Passwortzeichen und startet mit einer leeren Kontaktliste.
 
 **Es gibt keinen vorgesehenen Standard-Login nach der Installation.** Anschließend mit den selbst vergebenen Zugangsdaten unter `/admin/login` anmelden.
 
@@ -132,7 +132,7 @@ Gedruckte QR-Codes enthalten eine vollständige URL. Bei einem Domainwechsel mus
 
 Unter **Einstellungen → Produktionsportal / SSO verbinden** wird die eigene **Portal-API v1** eingerichtet, wie bei Stromplaner und Production Cloud. Es handelt sich nicht um OIDC. Der lokale Administrator-Login bleibt als Notfallzugang erhalten; Kontaktkarten, vCards und QR-Codes bleiben öffentlich. PHP 8.2+, cURL und HTTPS sind erforderlich. Bei einem Reverse Proxy muss die vertrauenswürdige Serverkonfiguration HTTPS korrekt an PHP melden; beliebige Forwarded-Header werden nicht als Nachweis akzeptiert.
 
-1. Im SSO unter **System → Dienste koppeln** einen Dienst mit der Startadresse der vCard-Installation anlegen. Die Rücksprungadresse ist **`https://DEINE-DOMAIN/portal-login`**; die Anwendung zeigt die genaue Adresse an.
+1. Im SSO unter **System → Dienste koppeln** einen Dienst mit der Startadresse der vCard-Installation anlegen. Die Rücksprungadresse ist **`https://cards.example.org/portal-login`**; die Anwendung zeigt die genaue Adresse an.
 2. Unter **Team → Freigegebene Konten** die gewünschten Portalkonten für diesen Dienst freigeben.
 3. Portal-Adresse, Dienst-ID und Kopplungsschlüssel in der vCard-Oberfläche eintragen und **Verbindung prüfen und speichern** wählen. Discovery, Issuer, Endpunkte und die hinterlegte Rücksprungadresse werden geprüft. Die erste Kopplung ist noch deaktiviert.
 4. In der aktualisierten Kontoliste die Rollen **Admin** oder **Nutzer** ausdrücklich zuordnen; für Nutzer eine vorhandene vCard auswählen oder automatisch einen SSO-Entwurf anlegen lassen und die Portalanmeldung aktivieren. Eine Freigabe im Portal allein vergibt keine Administratorrechte. Admin hat vollständigen Zugriff. Nutzer wird direkt zur zugeordneten vCard geführt und darf nur diese bearbeiten, einschließlich Foto und Vorschau. Einstellungen, Teamverwaltung, Kontakt-Neuanlage, Kontaktlöschung, Papierkorb, API-Verwaltung, Im-/Export, Backups, Wartung und Updater sind für Nutzer serverseitig gesperrt. Neue Freigaben erhalten wie unten beschrieben automatisch einen Entwurf; bestehende Kontakte werden niemals anhand von Namen verknüpft.
@@ -170,7 +170,7 @@ Den Token über den Header `X-API-Token` übergeben:
 
 ```bash
 curl --header "X-API-Token: DEIN_API_TOKEN" \
-  https://deine-domain.de/api/contacts
+  https://cards.example.org/api/contacts
 ```
 
 | Methode | Endpoint | Funktion |
@@ -188,7 +188,7 @@ curl --request POST \
   --header "X-API-Token: DEIN_API_TOKEN" \
   --header "Content-Type: application/json" \
   --data '{"vorname":"Erika","nachname":"Mustermann","position":"Design"}' \
-  https://deine-domain.de/api/contacts
+  https://cards.example.org/api/contacts
 ```
 
 Ohne `id` erzeugt die Anwendung eine ID. `PUT` führt übergebene Felder mit dem bestehenden Kontakt zusammen. Die API antwortet mit JSON; typische Statuscodes sind `201` beim Anlegen, `401` bei ungültigem Token, `403` bei deaktivierter API und `404` bei unbekanntem Kontakt.
@@ -307,7 +307,7 @@ Fehler und Verbesserungsvorschläge können über die [GitHub Issues](https://gi
 
 Das Projekt steht unter der [MIT-Lizenz](LICENSE). Die mitgelieferten QR-Bibliotheken haben eigene Lizenzhinweise in [public/includes/vendor/README.md](public/includes/vendor/README.md).
 
-Die Kopplung übermittelt `launch_uri` mit dem geschützten `/admin`-Einstieg. Das aktualisierte SSO speichert diesen separat als Ziel der Dienstekachel; eine öffentliche Startadresse überschreibt das registrierte Ziel nicht. Dadurch öffnet die Kachel den Adminbereich und startet bei Bedarf die SSO-Anmeldung. Nach erfolgreicher Anmeldung führt das CMS zu `/admin`; reguläre Nutzer werden dort zur Bearbeitung ihrer zugeordneten Karte geleitet. Für bestehende Kopplungen nach Aktualisierung beider Anwendungen einmal **Team → Zuordnungen und Einstellungen speichern** ausführen. Bis dahin kann im SSO die Dienst-Startadresse manuell auf `https://DEINE-CMS-DOMAIN/admin` gesetzt werden; die Rücksprungadresse bleibt `https://DEINE-CMS-DOMAIN/portal-login`.
+Die Kopplung übermittelt `launch_uri` mit dem geschützten `/admin`-Einstieg. Das aktualisierte SSO speichert diesen separat als Ziel der Dienstekachel; eine öffentliche Startadresse überschreibt das registrierte Ziel nicht. Dadurch öffnet die Kachel den Adminbereich und startet bei Bedarf die SSO-Anmeldung. Nach erfolgreicher Anmeldung führt das CMS zu `/admin`; reguläre Nutzer werden dort zur Bearbeitung ihrer zugeordneten Karte geleitet. Für bestehende Kopplungen nach Aktualisierung beider Anwendungen einmal **Team → Zuordnungen und Einstellungen speichern** ausführen. Bis dahin kann im SSO die Dienst-Startadresse manuell auf `https://cards.example.org/admin` gesetzt werden; die Rücksprungadresse bleibt `https://cards.example.org/portal-login`.
 
 Beim Speichern der Team-Einstellungen bleibt die eigene SSO-Admin-Sitzung erhalten, wenn dieselbe Portalinstanz, Dienst-ID und derselbe Schlüssel verwendet werden und das frisch geprüfte Konto weiterhin freigegeben und Admin ist. Die Sitzungskennung wird nach erfolgreichem Speichern abgeglichen; Profilbild-Cache, Name und Diensteticket bleiben erhalten, die maximale Anmeldedauer wird nicht verlängert. Andere alte Sitzungen bleiben ungültig. Bei geänderter Verbindung, abgelaufener Sitzung oder entzogenen Rechten wird keine Sitzung übernommen. Eine während des Aufrufs ungültig gewordene Sitzung wird vor dem Rendern erneut geprüft, damit keine falsche Nutzernavigation angezeigt wird.
 
@@ -331,7 +331,7 @@ Fehlgeschlagene Zustellungen bleiben im SSO gespeichert. Weitere Portalaufrufe v
 
 Beim Speichern muss das SSO den `/admin`-Einstieg ausdrücklich bestätigen. Ein älteres SSO, das diese Angabe ignoriert, führt zu einer verständlichen Fehlermeldung statt einer irreführenden Erfolgsmeldung. Im SSO wird das registrierte Ziel als `portal_clients.launch_uri` separat von der öffentlichen Basisadresse gespeichert und für Dienstekacheln und Dienstemenü bevorzugt. Nach dem Update beider Anwendungen einmal die Team-Einstellungen speichern.
 
-Bestehende vCard-CMS-Verbindungen werden vom SSO beim nächsten Seiten- oder API-Aufruf automatisch auf das `/admin`-Kachelziel migriert. Erkannt werden die Kennung `vcard-cms`, die bekannte Instanz `vc.example.org` sowie eindeutig als vCard benannte Dienste. Neue CMS-Kopplungen übermitteln die Kennung ausdrücklich. Basisadresse, Rücksprungadresse, Schlüssel, Freigaben und andere Anwendungen werden durch diese Migration nicht geändert; ein erneutes Verbinden oder manuelles Bearbeiten des Kachelziels ist dafür nicht nötig. Die Migration ist wiederholbar und ergänzt fehlende Datenbankspalten selbstständig.
+Bestehende vCard-CMS-Verbindungen werden vom SSO beim nächsten Seiten- oder API-Aufruf automatisch auf das `/admin`-Kachelziel migriert. Erkannt werden die Kennung `vcard-cms` sowie eindeutig als vCard benannte Dienste. Neue CMS-Kopplungen übermitteln die Kennung ausdrücklich. Basisadresse, Rücksprungadresse, Schlüssel, Freigaben und andere Anwendungen werden durch diese Migration nicht geändert; ein erneutes Verbinden oder manuelles Bearbeiten des Kachelziels ist dafür nicht nötig. Die Migration ist wiederholbar und ergänzt fehlende Datenbankspalten selbstständig. Bei individuell benannten Altverbindungen ohne gespeicherte Anwendungskennung die Verbindung einmal über die CMS-Oberfläche speichern; dadurch wird `application_id=vcard-cms` authentifiziert registriert. Die Erkennung hängt nicht von einer bestimmten Installationsdomain ab.
 
 Beim ersten Speichern einer bestehenden Karte wird deren Hauptadresse auf die aktuellen Initialen abgeglichen. Der bisherige Link bleibt als Weiterleitung erhalten. Weitere Namensänderungen über Editor, API oder CSV aktualisieren die Hauptadresse ebenfalls. Entwürfe und gelöschte Karten sind auch über alte Adressen nicht öffentlich erreichbar. ZIP-Backups sichern die Linkhistorie; beim Wiederherstellen einer älteren Kopie derselben Karte bleiben zwischenzeitlich geteilte Adressen erhalten. CSV verwendet weiterhin die stabile interne ID; für vollständige Sicherungen einschließlich Linkhistorie ZIP-Backups verwenden.
 
