@@ -1,4 +1,5 @@
 <?php
+header('X-Robots-Tag: noindex, nofollow');
 // Keep diagnostic output inside the authenticated JSON response.
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     ini_set('display_errors', '0');

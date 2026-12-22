@@ -1,4 +1,5 @@
 <?php
+header('X-Robots-Tag: noindex, nofollow');
 require_once __DIR__ . '/../includes/functions.php';
 require_installed();
 require_login('card', $_POST['preview_id'] ?? null);
@@ -38,6 +39,5 @@ $card['id'] = $id !== '' ? $id : 'preview';
 $isPreview = true;
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-store');
-header('X-Robots-Tag: noindex, nofollow');
 header('X-Frame-Options: SAMEORIGIN');
 require __DIR__ . '/../includes/card-view.php';

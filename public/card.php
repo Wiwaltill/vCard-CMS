@@ -4,7 +4,6 @@ header('Cache-Control: no-store');
 require_once __DIR__ . '/includes/functions.php';
 require_installed();
 
-header('X-Robots-Tag: noindex, nofollow', true);
 
 $config = get_config();
 $contacts = public_contacts();

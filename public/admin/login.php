@@ -1,4 +1,5 @@
 <?php
+header('X-Robots-Tag: noindex, nofollow');
 
 require_once __DIR__ . '/../includes/functions.php';
 start_admin_session();

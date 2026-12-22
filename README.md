@@ -361,3 +361,9 @@ Footer und Updates verwenden gemeinsame Vorlagen in `portal-updater/`: Copyright
 ## Lokale Anmeldung
 
 Die lokale Admin-Anmeldung akzeptiert Benutzername oder die unter **Einstellungen → Benutzerverwaltung** hinterlegte optionale **Admin-E-Mail**. Diese Adresse ist unabhängig von der öffentlichen Kontakt-E-Mail. Bestehende Installationen können sich unverändert mit ihrem Benutzernamen anmelden. Neue Installationen können die Admin-E-Mail bereits bei der Einrichtung angeben. SSO-Anmeldungen bleiben im Produktionsportal verwaltet.
+
+## Suchmaschinen und geschützte Bereiche
+
+Login, Einrichtung, SSO-Einstiege und interne Verwaltungsbereiche senden `X-Robots-Tag: noindex, nofollow`, auch bei Weiterleitungen und Fehlerantworten. Dies ersetzt keine Zugriffskontrolle. Keine zusätzliche Crawl-Sperre per `robots.txt` setzen, damit Suchmaschinen den Header lesen können. Bereits indexierte URLs werden erst nach erneutem Crawlen entfernt.
+
+Veröffentlichte vCard-Seiten und öffentliche vCard-/QR-Ressourcen sind davon ausgenommen. Karten enthalten kein `noindex`-Meta-Tag; die Admin-Vorschau behält Header und Meta-Tag. Die öffentliche Kontaktadresse wird dadurch nicht zum Adminbereich.
