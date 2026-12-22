@@ -24,6 +24,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit('Invalid credentials.');
     }
 
+    $retryAfter = reserve_admin_login_attempt($_SERVER['REMOTE_ADDR'] ?? '');
+    if ($retryAfter > 0) {
+        http_response_code(429);
+        header('Retry-After: ' . $retryAfter);
+        $error = maintenance_t('Zu viele Anmeldeversuche. Bitte später erneut versuchen.', 'Too many sign-in attempts. Please try again later.');
+    } else {
     $validUser = local_login_identifier_matches($config, $user);
     $validPassword = false;
 
@@ -56,6 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     $error = admin_t('login_failed', $config);
+    }
 }
 
 $config = portal_display_config($config);

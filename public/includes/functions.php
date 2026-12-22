@@ -839,6 +839,22 @@ function require_csrf(): void
     }
 }
 
+/** Reserve a bounded login attempt in private storage. The request-wide storage lock serializes updates. */
+function reserve_admin_login_attempt(string $address, ?int $now = null): int
+{
+    $now ??= time();
+    $rows = load_json('login-attempts.json', []);
+    $rows = array_filter($rows, static fn($row) => is_array($row) && ($row['expires'] ?? 0) > $now);
+    $key = hash('sha256', $address);
+    if (!isset($rows[$key]) && count($rows) >= 5000) return 60;
+    $row = $rows[$key] ?? ['attempts' => 0, 'expires' => $now + 900];
+    if (($row['attempts'] ?? 0) >= 20) return max(1, (int)$row['expires'] - $now);
+    ++$row['attempts'];
+    $rows[$key] = $row;
+    save_json('login-attempts.json', $rows);
+    return 0;
+}
+
 function local_login_identifier_matches(array $config, string $identifier): bool
 {
     $identifier = trim($identifier);

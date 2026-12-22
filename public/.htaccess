@@ -1,3 +1,5 @@
+Require all granted
+Options -Indexes -MultiViews
 # Atomic updater temporary files contain program source and must never be served.
 <FilesMatch "^\.update-">
     Require all denied
