@@ -109,3 +109,8 @@
 }
 .navbar .navbar-toggler :is(i, svg) { width: 1.5rem; height: 1.5rem; font-size: 1.5rem; line-height: 1; }
 @media (min-width: 1200px) { .navbar.navbar-expand-xl .navbar-toggler { display: none; } }
+
+/* Fit the longest system label without breaking it in the middle of a word. */
+.app-navbar .portal-system-menu { width: max-content; min-width: 16rem; max-width: calc(100vw - 2rem); }
+.app-navbar .portal-system-menu .dropdown-item { overflow-wrap: normal; }
+@media (max-width: 1199.98px) { .app-navbar .portal-system-menu { min-width: min(16rem, 100%); max-width: 100%; } }
