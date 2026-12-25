@@ -50,12 +50,7 @@ $systemActive=in_array($activePage,array_column($systemLinks,0),true);
         </div>
     <div class="navbar-nav ms-auto align-items-xl-center portal-nav-tools">
         <?php if($isAdmin): ?>
-            <div class="dropdown">
-                <button class="nav-link dropdown-toggle<?= $systemActive?' active':'' ?>" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-gear" aria-hidden="true"></i><?= h(maintenance_t('System','System')) ?></button>
-                <ul class="dropdown-menu portal-system-menu">
-                <?php foreach($systemLinks as [$navPage,$navIcon,$navLabel]): ?><li><a class="dropdown-item<?= $activePage===$navPage?' active':'' ?>" href="/admin/<?= h($navPage) ?>" <?= $activePage===$navPage?'aria-current="page"':'' ?>><i class="bi bi-<?= h($navIcon) ?>" aria-hidden="true"></i><?= h($navLabel) ?></a></li><?php endforeach; ?>
-                </ul>
-            </div>
+            <a class="nav-link<?= $systemActive?' active':'' ?>" href="/admin/settings" <?= $systemActive?'aria-current="page"':'' ?>><i class="bi bi-gear" aria-hidden="true"></i>System</a>
         <?php endif; ?>
         <?php if($portalMenu['status']!=='off'): ?>
         <div class="dropdown">
@@ -98,3 +93,9 @@ $systemActive=in_array($activePage,array_column($systemLinks,0),true);
 <?php endif; ?>
 
 <main id="main-content" tabindex="-1"><div class="container py-4">
+
+<?php if($isAdmin && $systemActive): ?>
+<nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Systemübersicht">
+<?php foreach($systemLinks as [$navPage,$navIcon,$navLabel]): ?><a class="btn btn-sm <?= $activePage===$navPage?'btn-primary':'btn-outline-secondary' ?>" href="/admin/<?= h($navPage) ?>" <?= $activePage===$navPage?'aria-current="page"':'' ?>><i class="bi bi-<?= h($navIcon) ?> me-1" aria-hidden="true"></i><?= h($navLabel) ?></a><?php endforeach; ?>
+</nav>
+<?php endif; ?>

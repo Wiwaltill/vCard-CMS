@@ -118,3 +118,5 @@
 .app-navbar .portal-system-menu { width: max-content; min-width: 16rem; max-width: calc(100vw - 2rem); }
 .app-navbar .portal-system-menu .dropdown-item { overflow-wrap: normal; }
 @media (max-width: 1199.98px) { .app-navbar .portal-system-menu { min-width: min(16rem, 100%); max-width: 100%; } }
+
+.settings-anchor, #server-check { scroll-margin-top: 7rem; }

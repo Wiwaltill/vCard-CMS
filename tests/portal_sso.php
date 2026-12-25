@@ -342,5 +342,18 @@ sso_check(portal_sso_service_icon('plug')==='plug-fill'&&portal_sso_service_icon
 sso_check(portal_sso_service_icon('folder')==='folder-fill','Folder icon differs from portal');
 sso_check(portal_sso_service_icon('microphone')==='mic-fill'&&portal_sso_service_icon('school')==='building-fill','Semantic portal names not mapped to Bootstrap glyphs');
 sso_check(portal_sso_service_icon('unknown')==='globe','Unknown service icon has no safe fallback');
+$beforeConnection=portal_sso_config();
+$connectionInput=$input+['portal_enabled'=>'1','portal_branding'=>'1'];
+// Connection settings must ignore forged role/card fields and preserve every assignment.
+$connectionInput['portal_roles']=['person-1'=>'user'];
+$connectionInput['portal_cards']=['person-1'=>'missing'];
+portal_sso_save($connectionInput,$transport,true);
+$afterConnection=portal_sso_config();
+sso_check($afterConnection['members']===$beforeConnection['members'],'Connection settings changed card or role assignments');
+sso_check($afterConnection['blocked']===$beforeConnection['blocked'],'Connection settings changed explicit account blocks');
+$teamInput=['portal_roles'=>array_column($afterConnection['members'],'role','sub'),'portal_cards'=>array_column($afterConnection['members'],'card_id','sub'),'portal_url'=>'https://forged.example.test','portal_color_source'=>'header'];
+portal_sso_save_assignments($teamInput,$transport);
+$afterTeam=portal_sso_config();
+sso_check($afterTeam['portal_url']===$afterConnection['portal_url'] && $afterTeam['color_source']===$afterConnection['color_source'] && $afterTeam['enabled']===$afterConnection['enabled'],'Team settings replaced connection preferences');
 echo "OK: $checks portal SSO checks passed.\n";
 } finally { sso_clean($fixture); }

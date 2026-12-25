@@ -7,11 +7,26 @@ require_login();
 
 $config = get_config();
 $success = false;
+$portalMessage=''; $portalError='';
 require_once __DIR__.'/../includes/portal-sso.php';
 $settingsPortal=portal_sso_config();
 $brandingLocked=!empty($settingsPortal['enabled'])&&!empty($settingsPortal['use_branding']);
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action']??'')==='portal-save') {
+    try {
+        portal_sso_save($_POST, null, true);
+        $portalMessage='SSO-Verbindung gespeichert. Bestehende Zuordnungen dieser Verbindung bleiben erhalten. Das aktualisierte Design erscheint beim nächsten Seitenaufruf.';
+    } catch (DomainException $e) { $portalError=$e->getMessage(); }
+    catch (Throwable $e) { $portalError='Die Verbindung konnte nicht geprüft werden. Die bisherigen Einstellungen bleiben erhalten.'; }
+    require_login();
+    if (($_SERVER['HTTP_ACCEPT']??'')==='application/json') {
+        header('Content-Type: application/json');
+        http_response_code($portalError!==''?422:200);
+        echo json_encode(['message'=>$portalError!==''?$portalError:$portalMessage,'enabled'=>!empty(portal_sso_config()['enabled'])]); exit;
+    }
+    $config=get_config(); $settingsPortal=portal_sso_config();
+    $brandingLocked=!empty($settingsPortal['enabled'])&&!empty($settingsPortal['use_branding']);
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $oldLogo = $config['company_logo'] ?? '';
     if(!$brandingLocked){
@@ -66,19 +81,28 @@ include __DIR__ . '/../includes/header.php';
 
 ?>
 
-<p><a href="/admin/portal" class="btn btn-outline-primary">Produktionsportal / SSO verbinden</a></p>
+
 <h1 class="mb-4"><?= h(admin_t('settings', $config)) ?></h1>
 
+<nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Bereiche der Einstellungen">
+<a class="btn btn-sm btn-outline-secondary" href="#settings-company"><i class="bi bi-building me-1" aria-hidden="true"></i>Firmendaten</a>
+<a class="btn btn-sm btn-outline-secondary" href="#settings-portal"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>SSO-Kopplung</a>
+<a class="btn btn-sm btn-outline-secondary" href="#settings-links"><i class="bi bi-link me-1" aria-hidden="true"></i>Links</a>
+<a class="btn btn-sm btn-outline-secondary" href="#settings-email"><i class="bi bi-envelope me-1" aria-hidden="true"></i>E-Mail-Automatik</a>
+<a class="btn btn-sm btn-outline-secondary" href="#settings-account"><i class="bi bi-person-gear me-1" aria-hidden="true"></i>Notfallzugang</a>
+<a class="btn btn-sm btn-outline-secondary" href="#settings-appearance"><i class="bi bi-palette me-1" aria-hidden="true"></i>Darstellung & Sprache</a>
+<a class="btn btn-sm btn-outline-secondary" href="#server-check"><i class="bi bi-heart-pulse me-1" aria-hidden="true"></i>Server-Check</a>
+</nav>
 <?php if ($success): ?>
     <div class="alert alert-success"><?= h(admin_t('saved', $config)) ?></div>
 <?php endif; ?>
 
 <form method="post" enctype="multipart/form-data" data-unsaved-warning><?= csrf_field() ?>
 
-    <div class="card bg-body shadow-sm mb-4">
+    <div id="settings-company" class="card bg-body shadow-sm mb-4 settings-anchor">
         <div class="card-header"><?= h(admin_t('company_data', $config)) ?></div>
         <div class="card-body">
-            <?php if($brandingLocked): ?><p class="text-body-secondary">Firmenname, Logo, Farben und Farbmodus werden vom SSO übernommen. Änderungen erfolgen im Produktionsportal. Die lokalen Werte bleiben als Rückfall erhalten. <a href="/admin/portal">Übernahme verwalten</a></p><?php endif; ?>
+            <?php if($brandingLocked): ?><p class="text-body-secondary">Firmenname, Logo, Farben und Farbmodus werden vom SSO übernommen. Änderungen erfolgen im Produktionsportal. Die lokalen Werte bleiben als Rückfall erhalten. <a href="#settings-portal">Übernahme verwalten</a></p><?php endif; ?>
             <fieldset <?= $brandingLocked?'disabled':'' ?>>
             <div class="row">
                 <div class="col-md-8 mb-3">
@@ -125,7 +149,7 @@ include __DIR__ . '/../includes/header.php';
         </div>
     </div>
 
-    <div class="card bg-body shadow-sm mb-4">
+    <div id="settings-links" class="card bg-body shadow-sm mb-4 settings-anchor">
         <div class="card-header"><?= h(admin_t('links', $config)) ?></div>
         <div class="card-body">
 
@@ -152,7 +176,7 @@ include __DIR__ . '/../includes/header.php';
         </div>
     </div>
 
-    <div class="card bg-body shadow-sm mb-4">
+    <div id="settings-email" class="card bg-body shadow-sm mb-4 settings-anchor">
         <div class="card-header"><?= h(admin_t('email_auto', $config)) ?></div>
         <div class="card-body">
 
@@ -182,7 +206,7 @@ include __DIR__ . '/../includes/header.php';
         </div>
     </div>
 
-    <div class="card bg-body shadow-sm mb-4">
+    <div id="settings-account" class="card bg-body shadow-sm mb-4 settings-anchor">
         <div class="card-header"><?= h(admin_t('user_admin', $config)) ?></div>
         <div class="card-body">
 
@@ -206,7 +230,7 @@ include __DIR__ . '/../includes/header.php';
     </div>
 
 
-    <div class="card bg-body shadow-sm mb-4">
+    <div id="settings-appearance" class="card bg-body shadow-sm mb-4 settings-anchor">
         <div class="card-header"><?= h(admin_t('appearance_language', $config)) ?></div>
         <div class="card-body">
             <div class="row">
@@ -235,6 +259,36 @@ include __DIR__ . '/../includes/header.php';
     <button class="btn btn-success"><?= h(admin_t('save', $config)) ?></button>
 
 </form>
+
+
+<section id="settings-portal" class="card bg-body shadow-sm mt-4 settings-anchor">
+<div class="card-header"><h2 class="h5 mb-0">SSO-Kopplung und Firmenauftritt</h2></div>
+<div class="card-body">
+<p class="text-body-secondary">Verbindung zum Produktionsportal und Designübernahme verwalten. Rollen und persönliche Karten werden unter Team zugeordnet.</p>
+<?php if(!portal_sso_https() || !portal_sso_supported()): ?><div class="alert alert-warning">Zur Kopplung werden HTTPS, PHP ab 8.2 und cURL benötigt. Der lokale Login bleibt verfügbar.</div><?php endif; ?>
+<?php $brandCache=load_json_file_path(data_path('portal-branding.json'),[]); if($settingsPortal && !empty($settingsPortal['use_branding']) && ($brandCache['connection']??'')===portal_sso_fingerprint($settingsPortal) && ($brandCache['status']??'')==='unavailable'): ?><div class="alert alert-warning">Das Portal-Design konnte zuletzt nicht aktualisiert werden. Der letzte gültige Stand beziehungsweise das lokale Design bleibt erhalten.</div><?php endif; ?>
+<?php if($portalMessage): ?><div class="alert alert-success" role="status"><?= h($portalMessage) ?></div><?php endif; ?>
+<?php if($portalError): ?><div class="alert alert-danger" role="alert"><?= h($portalError) ?></div><?php endif; ?>
+<form method="post" data-portal-settings><?= csrf_field() ?><input type="hidden" name="action" value="portal-save">
+<?php $c=$settingsPortal; ?>
+<p>SSO-Kachelziel: <code><?= h(str_replace('/portal-login','/admin',portal_sso_callback_url())) ?></code></p><div class="alert alert-info">Im Portal unter <strong>System → Dienste koppeln</strong> einen Dienst für diese Anwendung anlegen und unter <strong>Team → Freigegebene Konten</strong> Konten freigeben. Rücksprungadresse: <code><?= h(portal_sso_callback_url()) ?></code></div><div class="mb-3"><label class="form-label" for="portal_url">Portal-Adresse</label><input id="portal_url" name="portal_url" type="url" class="form-control" required value="<?= h($c['portal_url'] ?? '') ?>" autocomplete="url"></div>
+<div class="mb-3"><label class="form-label" for="portal_client">Dienst-ID</label><input id="portal_client" name="portal_client" class="form-control" required value="<?= h($c['client_id'] ?? '') ?>" autocomplete="off"></div>
+<div class="mb-3"><label class="form-label" for="portal_key">Kopplungsschlüssel</label><input id="portal_key" name="portal_key" type="password" class="form-control" autocomplete="new-password" placeholder="<?= $c ? 'Leer lassen, um den vorhandenen Schlüssel zu behalten' : '' ?>"></div>
+
+<div class="form-check mb-3"><input type="checkbox" class="form-check-input" id="portal_enabled" name="portal_enabled" <?= !empty($c['enabled'])?'checked':'' ?>><label class="form-check-label" for="portal_enabled">Portalanmeldung aktivieren</label><div class="form-text">Die erste Kopplung bleibt deaktiviert. Danach können unter Team die Zuordnungen geprüft und die Anmeldung hier aktiviert werden.</div></div>
+<div class="form-check mb-3"><input type="checkbox" class="form-check-input" id="portal_branding" name="portal_branding" <?= ($c['use_branding'] ?? true)?'checked':'' ?>><label class="form-check-label" for="portal_branding">Logo, Firmenname und Farben vom Portal übernehmen</label></div>
+<div class="mb-3"><label class="form-label" for="portal_color_source">SSO-Farbe für Buttons, Links und Karten</label>
+<select class="form-select" name="portal_color_source" id="portal_color_source">
+<option value="primary" <?= ($c['color_source']??'primary')==='primary'?'selected':'' ?>>Primärfarbe (Hauptfarbe im SSO)</option>
+<option value="header" <?= ($c['color_source']??'primary')==='header'?'selected':'' ?>>Sekundärfarbe (Headerfarbe im SSO)</option>
+</select><div class="form-text">Gilt bei aktiver Designübernahme. Der Header verwendet weiterhin die Headerfarbe aus dem SSO. Andere Gestaltungsmerkmale bleiben unverändert.</div></div>
+
+
+<button class="btn btn-primary">Verbindung prüfen und speichern</button>
+</form>
+<p class="small text-body-secondary mt-3 mb-0">Der lokale Login bleibt als Notfallzugang bestehen. Zum Aktivieren muss mindestens ein freigegebenes Administratorkonto vorhanden sein. Die Kachel im SSO führt direkt in den Adminbereich.</p>
+</div></section>
+<script src="/assets/js/portal-settings.js" defer></script>
 
 <section id="server-check" class="card mt-4">
 <div class="card-header"><h2 class="h5 mb-0"><?= h(maintenance_t('Server-Check', 'Server check')) ?></h2></div>

@@ -108,7 +108,7 @@ function portal_sso_accounts(array $c, array $reply): array {
     }
     return array_values($accounts);
 }
-function portal_sso_save(array $input, ?callable $request = null): void {
+function portal_sso_save(array $input, ?callable $request = null, bool $connectionOnly = false): void {
     $request ??= 'portal_sso_http'; $old = portal_sso_config();
     if (!portal_sso_https()) throw new DomainException('Die SSO-Kopplung muss über HTTPS eingerichtet werden.');
     $url = trim(is_string($input['portal_url'] ?? null) ? $input['portal_url'] : ''); portal_sso_url($url);
@@ -133,43 +133,48 @@ function portal_sso_save(array $input, ?callable $request = null): void {
     $c['color_source']=$source;
     $c['accounts'] = portal_sso_accounts($c, $request($c, $c['endpoints']['accounts'], []));
     $allowed = array_column($c['accounts'], 'sub');
-    $roles = $same ? ($input['portal_roles'] ?? null) : [];
-    $cards = $input['portal_cards'] ?? [];
-    if ($roles === null) {
-        // Migrate the former Admin-only form without changing existing privileges.
-        $selected = $input['portal_admins'] ?? [];
-        if (!is_array($selected)) throw new DomainException('Ungültige Kontozuordnung.');
-        $roles=[];
-        foreach ($selected as $sub) { if (!is_string($sub)) throw new DomainException('Ungültige Kontozuordnung.'); $roles[$sub]='admin'; }
-    }
-    if (!is_array($roles) || !is_array($cards)) throw new DomainException('Ungültige Rollen- oder Kartenzuordnung.');
-    $draftContacts=load_json('contacts.json',[]);
-    $activeIds=array_column($draftContacts,'id'); $c['members']=[];
-    $c['blocked']=$same?($old['blocked']??[]):[];
-    foreach ($roles as $subject=>$role) {
-        $sub=(string)$subject;
-        if ($role==='') { $c['blocked'][]=$sub; continue; }
-        if (!in_array($sub,$allowed,true) || !in_array($role,['admin','user'],true)) throw new DomainException('Ungültige Rolle oder fehlende Portalfreigabe.');
-        $previousCard='';
-        foreach($same?($old['members']??[]):[] as $previousMember)if(($previousMember['sub']??null)===$sub)$previousCard=$previousMember['card_id']??'';
-        $card=$cards[$sub]??$previousCard;
-        if ($role==='user') {
-            if ($card==='') {
-                $account=array_values(array_filter($c['accounts'],static fn($a)=>$a['sub']===$sub))[0];
-                $card=portal_sso_draft($c,$account,$draftContacts,$request);
-                $activeIds=array_column($draftContacts,'id');
-            }
-            if (!is_string($card) || !preg_match('/^[a-z0-9]{2,20}$/D',$card) || !in_array($card,$activeIds,true)) throw new DomainException('Für jeden Nutzer muss eine aktive vCard ausgewählt werden.');
-        } else {
-            if(array_key_exists($sub,$cards)&&(!is_string($card)||($card!==''&&(!preg_match('/^[a-z0-9]{2,20}$/D',$card)||!in_array($card,$activeIds,true)))))throw new DomainException('Bitte eine aktive vCard auswählen.');
-            $c['admins'][]=$sub;
+    if ($connectionOnly && $same) {
+        $c['members']=$old['members']??[]; $c['admins']=$old['admins']??[]; $c['blocked']=$old['blocked']??[];
+        $draftContacts=load_json('contacts.json',[]);
+    } else {
+        $roles = $same ? ($input['portal_roles'] ?? null) : [];
+        $cards = $input['portal_cards'] ?? [];
+        if ($roles === null) {
+            // Migrate the former Admin-only form without changing existing privileges.
+            $selected = $input['portal_admins'] ?? [];
+            if (!is_array($selected)) throw new DomainException('Ungültige Kontozuordnung.');
+            $roles=[];
+            foreach ($selected as $sub) { if (!is_string($sub)) throw new DomainException('Ungültige Kontozuordnung.'); $roles[$sub]='admin'; }
         }
-        $c['members'][]=['sub'=>$sub,'role'=>$role,'card_id'=>$card];
+        if (!is_array($roles) || !is_array($cards)) throw new DomainException('Ungültige Rollen- oder Kartenzuordnung.');
+        $draftContacts=load_json('contacts.json',[]);
+        $activeIds=array_column($draftContacts,'id'); $c['members']=[];
+        $c['blocked']=$same?($old['blocked']??[]):[];
+        foreach ($roles as $subject=>$role) {
+            $sub=(string)$subject;
+            if ($role==='') { $c['blocked'][]=$sub; continue; }
+            if (!in_array($sub,$allowed,true) || !in_array($role,['admin','user'],true)) throw new DomainException('Ungültige Rolle oder fehlende Portalfreigabe.');
+            $previousCard='';
+            foreach($same?($old['members']??[]):[] as $previousMember)if(($previousMember['sub']??null)===$sub)$previousCard=$previousMember['card_id']??'';
+            $card=$cards[$sub]??$previousCard;
+            if ($role==='user') {
+                if ($card==='') {
+                    $account=array_values(array_filter($c['accounts'],static fn($a)=>$a['sub']===$sub))[0];
+                    $card=portal_sso_draft($c,$account,$draftContacts,$request);
+                    $activeIds=array_column($draftContacts,'id');
+                }
+                if (!is_string($card) || !preg_match('/^[a-z0-9]{2,20}$/D',$card) || !in_array($card,$activeIds,true)) throw new DomainException('Für jeden Nutzer muss eine aktive vCard ausgewählt werden.');
+            } else {
+                if(array_key_exists($sub,$cards)&&(!is_string($card)||($card!==''&&(!preg_match('/^[a-z0-9]{2,20}$/D',$card)||!in_array($card,$activeIds,true)))))throw new DomainException('Bitte eine aktive vCard auswählen.');
+                $c['admins'][]=$sub;
+            }
+            $c['members'][]=['sub'=>$sub,'role'=>$role,'card_id'=>$card];
+        }
+        usort($c['members'],static fn($a,$b)=>strcmp($a['sub'],$b['sub']));
+        $c['admins']=array_values(array_unique($c['admins'])); sort($c['admins']);
+        foreach ($same?($old['accounts']??[]):[] as $previous) if (portal_sso_assignment($c,$previous['sub'])===null) $c['blocked'][]=$previous['sub'];
+        $c['blocked']=array_values(array_diff(array_unique($c['blocked']),array_column($c['members'],'sub')));
     }
-    usort($c['members'],static fn($a,$b)=>strcmp($a['sub'],$b['sub']));
-    $c['admins']=array_values(array_unique($c['admins'])); sort($c['admins']);
-    foreach ($same?($old['accounts']??[]):[] as $previous) if (portal_sso_assignment($c,$previous['sub'])===null) $c['blocked'][]=$previous['sub'];
-    $c['blocked']=array_values(array_diff(array_unique($c['blocked']),array_column($c['members'],'sub')));
     $freshAccounts=$c['accounts']; $c['accounts']=$same?($old['accounts']??[]):[];
     portal_sso_provision($c,$freshAccounts,$draftContacts,$request);
     $c['enabled']=isset($input['portal_enabled']) && $same;
@@ -182,6 +187,15 @@ function portal_sso_save(array $input, ?callable $request = null): void {
     $config = get_config(); $config['portal_sso'] = json_encode($c, JSON_THROW_ON_ERROR);
     save_contacts($draftContacts); save_json('config.json', $config);
     portal_sso_rebind_admin_session($old,$c);
+}
+// Team changes cannot replace credentials, branding preferences or connection state.
+function portal_sso_save_assignments(array $input, ?callable $request = null): void {
+    $c=portal_sso_config();
+    if (!$c) throw new DomainException('Bitte die SSO-Kopplung zuerst in den Einstellungen einrichten.');
+    $values=['portal_url'=>$c['portal_url'],'portal_client'=>$c['client_id'],'portal_roles'=>$input['portal_roles']??[], 'portal_cards'=>$input['portal_cards']??[], 'portal_color_source'=>$c['color_source']??'primary'];
+    if (!empty($c['enabled'])) $values['portal_enabled']='1';
+    if (!empty($c['use_branding'])) $values['portal_branding']='1';
+    portal_sso_save($values,$request);
 }
 // Keep the verified actor signed in after editing their own team settings.
 // A different connection, revoked grant or changed privilege must authenticate again.
