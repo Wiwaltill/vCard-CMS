@@ -37,14 +37,14 @@ with tempfile.TemporaryDirectory(prefix="vcard-team-") as temporary:
     config.update(installed=True, admin_user="owner")
     config["admin_password_hash"] = subprocess.check_output(["php", "-r", "echo password_hash('test-password', PASSWORD_DEFAULT);"], text=True)
     portal = {"portal_url":"https://portal.example.test/", "client_id":"a"*64, "key":"b"*64,
-              "enabled":True, "admins":["admin-sub"], "generation":"f"*64, "use_branding":False,
-              "endpoints":{}, "accounts":[], "members":[{"sub":"admin-sub","role":"admin","card_id":""}, {"sub":"user-sub","role":"user","card_id":"bb"}]}
+              "enabled":True, "admins":["1"], "generation":"f"*64, "use_branding":False,
+              "endpoints":{}, "accounts":[], "members":[{"sub":"1","role":"admin","card_id":""}, {"sub":"2","role":"user","card_id":"bb"}]}
     config["portal_sso"] = json.dumps(portal)
     (fixture / "data/config.json").write_text(json.dumps(config))
     (fixture / "data/contacts.json").write_text(json.dumps([{"id":"aa","vorname":"Foreign","nachname":"Card"},{"id":"bb","vorname":"Own","nachname":"Card"}]))
     (fixture / "router.php").write_text('''<?php
 $_SERVER['HTTPS']='on';
-$path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
+$path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);if($path==='/portal-login')$path='/portal-login.php';
 $file=realpath(__DIR__.'/public'.$path);
 if(!$file||!str_starts_with($file,__DIR__.'/public/')||!is_file($file)){http_response_code(404);exit;}
 $_SERVER['SCRIPT_NAME']=$path;
@@ -52,9 +52,9 @@ require $file;
 ''')
     # This fixture-only endpoint simulates a verified SSO exchange for route tests.
     (fixture / "public/seed-team.php").write_text('''<?php
-require __DIR__.'/includes/functions.php';require __DIR__.'/includes/portal-sso.php';require_login();
+require __DIR__.'/includes/functions.php';require __DIR__.'/includes/portal-sso.php';start_admin_session();if(!hash_equals(trim(file_get_contents(__DIR__.'/../data/test-seed-token')), $_SERVER['HTTP_X_FIXTURE_SEED']??'')){http_response_code(403);exit;}
 $c=portal_sso_config();session_regenerate_id(true);
-$_SESSION=['csrf'=>bin2hex(random_bytes(32)),'portal_auth'=>['sub'=>'user-sub','connection'=>portal_sso_fingerprint($c),'expires'=>time()+600,'checked'=>time()]];
+$_SESSION=['csrf'=>bin2hex(random_bytes(32)),'portal_auth'=>['sub'=>'2','connection'=>portal_sso_fingerprint($c),'expires'=>time()+600,'checked'=>time()]];
 echo $_SESSION['csrf'];
 ''')
     # Offline API contract for a complete SSO-admin settings POST and subsequent requests.
@@ -66,24 +66,29 @@ function portal_sso_http(array $c,string $url,?array $data=null):array {
         $r=['version'=>1,'issuer'=>$c['portal_url'],'authorization_endpoint'=>$c['portal_url']];
         foreach(['connection','exchange','accounts','services','avatar'] as $a)$r[$a.'_endpoint']=portal_sso_query($c['portal_url'],['api'=>'v1/'.$a]);return $r;
     }
-    if(($q['api']??'')==='v1/connection')return ['version'=>1,'issuer'=>$c['portal_url'],'client_id'=>$c['client_id'],'redirect_uri'=>portal_sso_callback_url(),'launch_uri'=>$data['launch_uri']??null];
-    if(($q['api']??'')==='v1/exchange')return ['iss'=>$c['portal_url'],'sub'=>($data['code']??'')===str_repeat('d',64)?'user-sub':'admin-sub','name'=>'Portal Account','services_ticket'=>(time()+600).'.'.str_repeat('e',64),'services_expires'=>time()+600];
-    if(($q['api']??'')==='v1/accounts')return ['issuer'=>$c['portal_url'],'client_id'=>$c['client_id'],'accounts'=>[['sub'=>'admin-sub','name'=>'SSO Admin','is_admin'=>1],['sub'=>'user-sub','name'=>'User','is_admin'=>0]]];
+    if(($q['api']??'')==='v1/connection')return ['saml'=>load_json_file_path(data_path('saml-metadata.json'),[]),'version'=>1,'issuer'=>$c['portal_url'],'client_id'=>$c['client_id'],'redirect_uri'=>portal_sso_callback_url(),'launch_uri'=>$data['launch_uri']??null];
+    if(in_array($q['api']??'', ['v1/exchange','v1/saml-session'],true))return ['iss'=>$c['portal_url'],'sub'=>($data['code']??'')===str_repeat('d',64)?'2':'1','name'=>'Portal Account','services_ticket'=>(time()+600).'.'.str_repeat('e',64),'services_expires'=>time()+600];
+    if(($q['api']??'')==='v1/accounts')return ['issuer'=>$c['portal_url'],'client_id'=>$c['client_id'],'accounts'=>[['sub'=>'1','name'=>'SSO Admin','is_admin'=>1],['sub'=>'2','name'=>'User','is_admin'=>0]]];
     if(($q['api']??'')==='v1/services')return ['issuer'=>$c['portal_url'],'client_id'=>$c['client_id'],'services'=>[['name'=>'Other service','url'=>'https://cloud.example.test/','icon'=>'cloud']]];
-    if(($q['api']??'')==='v1/avatar')return ['issuer'=>$c['portal_url'],'client_id'=>$c['client_id'],'sub'=>'admin-sub','avatar'=>['type'=>'image/png','data'=>'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jeb8AAAAASUVORK5CYII=']];
+    if(($q['api']??'')==='v1/avatar')return ['issuer'=>$c['portal_url'],'client_id'=>$c['client_id'],'sub'=>'1','avatar'=>['type'=>'image/png','data'=>'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jeb8AAAAASUVORK5CYII=']];
     throw new RuntimeException('Unexpected fixture endpoint');
 }
 ''')
     (fixture / "public/seed-admin.php").write_text('''<?php
-require __DIR__.'/includes/functions.php';require __DIR__.'/includes/portal-sso.php';require_login();
+require __DIR__.'/includes/functions.php';require __DIR__.'/includes/portal-sso.php';start_admin_session();if(!hash_equals(trim(file_get_contents(__DIR__.'/../data/test-seed-token')), $_SERVER['HTTP_X_FIXTURE_SEED']??'')){http_response_code(403);exit;}
 $c=portal_sso_config();foreach(['connection','exchange','accounts','services','avatar'] as $a)$c['endpoints'][$a]=portal_sso_query($c['portal_url'],['api'=>'v1/'.$a]);$c['endpoints']['authorization']=$c['portal_url'];
-$c['accounts']=[['sub'=>'admin-sub','name'=>'SSO Admin','is_admin'=>true],['sub'=>'user-sub','name'=>'User','is_admin'=>false]];
+$c['accounts']=[['sub'=>'1','name'=>'SSO Admin','is_admin'=>true],['sub'=>'2','name'=>'User','is_admin'=>false]];
 $cfg=get_config();$cfg['portal_sso']=json_encode($c);save_json('config.json',$cfg);
-$_SESSION=['csrf'=>bin2hex(random_bytes(32)),'portal_auth'=>['sub'=>'admin-sub','name'=>'SSO Admin','connection'=>portal_sso_fingerprint($c),'expires'=>time()+600,'checked'=>time(),'services'=>['ticket'=>(time()+600).'.'.str_repeat('e',64),'expires'=>time()+600]]];echo $_SESSION['csrf'];
+$_SESSION=['csrf'=>bin2hex(random_bytes(32)),'portal_auth'=>['sub'=>'1','name'=>'SSO Admin','connection'=>portal_sso_fingerprint($c),'expires'=>time()+600,'checked'=>time(),'services'=>['ticket'=>(time()+600).'.'.str_repeat('e',64),'expires'=>time()+600]]];echo $_SESSION['csrf'];
 ''')
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
+    import secrets, base64, zlib, xml.etree.ElementTree as ET
+    seed_token=secrets.token_hex(32)
+    (fixture / 'data/test-seed-token').write_text(seed_token)
+    callback=f'https://127.0.0.1:{port}/portal-login'
+    subprocess.check_call(['php',str(ROOT / 'tests/saml-http-fixture.php'),str(fixture / 'data'),callback,'init'])
     server = subprocess.Popen(["php","-S",f"127.0.0.1:{port}",str(fixture / "router.php")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     cookies = {}
 
@@ -92,6 +97,7 @@ $_SESSION=['csrf'=>bin2hex(random_bytes(32)),'portal_auth'=>['sub'=>'admin-sub',
         headers = {"Cookie":"; ".join(f"{k}={v}" for k,v in cookies.items())}
         if body is not None:
             headers["Content-Type"] = "application/json" if isinstance(data,str) else "application/x-www-form-urlencoded"
+        if path.startswith('/seed-'): headers['X-Fixture-Seed']=seed_token
         headers.update(extra_headers or {})
         conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
         conn.request(method, path, body=body, headers=headers)
@@ -129,9 +135,10 @@ $_SESSION=['csrf'=>bin2hex(random_bytes(32)),'portal_auth'=>['sub'=>'admin-sub',
             except OSError:
                 time.sleep(0.05)
         import re
-        _,body,_=request("/admin/login.php?local=1")
-        csrf=re.search(r'name="csrf_token" value="([a-f0-9]+)"',body)[1]
-        check(request("/admin/login.php?local=1","POST",{"username":"owner","password":"test-password","csrf_token":csrf})[0]==302,"Local Admin login failed")
+        status,body,headers=request('/admin/login.php?local=1')
+        check(status==303 and 'name="password"' not in body,'Active SSO allowed a local bypass')
+        status,csrf,_=request('/seed-admin.php')
+        check(status==200 and len(csrf)==64,'Verified SSO administrator setup failed')
         check(request("/admin/settings.php")[0]==200,"Admin cannot open settings")
         _,body,_=request("/admin/index.php")
         csrf=re.search(r'name="csrf_token" value="([a-f0-9]+)"',body)[1]
@@ -173,9 +180,7 @@ $_SESSION=['csrf'=>bin2hex(random_bytes(32)),'portal_auth'=>['sub'=>'admin-sub',
         check(public_request("/card.php?id=aa")[0]==200,"Existing published card became hidden")
         check(request("/admin/preview.php","POST",{"csrf_token":csrf,"preview_id":"bb","vorname":"Draft","nachname":"Preview"})[0]==200,"Private draft preview failed")
         request("/admin/logout.php","POST",{"csrf_token":csrf})
-        _,body,_=request("/admin/login.php?local=1")
-        csrf=re.search(r'name="csrf_token" value="([a-f0-9]+)"',body)[1]
-        check(request("/admin/login.php?local=1","POST",{"username":"owner","password":"test-password","csrf_token":csrf})[0]==302,"Admin cannot log in to publish")
+        _,csrf,_=request('/seed-admin.php')
         _,body,_=request("/admin/edit.php?id=bb")
         csrf=re.search(r'name="csrf_token" value="([a-f0-9]+)"',body)[1]
         check(request("/admin/edit.php?id=bb","POST",{"csrf_token":csrf,"vorname":"Published","nachname":"Own","publication":"published"})[0]==302,"Admin cannot publish draft")
@@ -189,47 +194,46 @@ $_SESSION=['csrf'=>bin2hex(random_bytes(32)),'portal_auth'=>['sub'=>'admin-sub',
         changed=dict(portal);changed["members"]=[dict(m) for m in portal["members"]];changed["members"][1]["card_id"]="aa"
         config["portal_sso"]=json.dumps(changed);(fixture / "data/config.json").write_text(json.dumps(config))
         check(request("/admin/edit.php?id=bb")[0]==302,"Reassignment retained old session permissions")
-        _,body,_=request("/admin/login.php?local=1")
-        csrf=re.search(r'name="csrf_token" value="([a-f0-9]+)"',body)[1]
-        request("/admin/login.php?local=1","POST",{"username":"owner","password":"test-password","csrf_token":csrf})
+        _,csrf,_=request('/seed-admin.php')
         _,body,_=request("/admin/index.php")
         csrf=re.search(r'name="csrf_token" value="([a-f0-9]+)"',body)[1]
         _,csrf,_=request("/seed-admin.php","POST",{"csrf_token":csrf})
         status,body,_=request("/admin/portal.php")
         check(status==200 and 'SSO-Admin' in body and '/admin/settings' in body,"SSO admin team navigation unavailable")
         check('src="/admin/portal-avatar"' in body and 'Other service' in body,"SSO profile or services missing before save")
-        status,body,_=request("/admin/portal.php","POST",{"csrf_token":csrf,"portal_url":portal['portal_url'],"portal_client":portal['client_id'],"portal_key":"","portal_enabled":"1","portal_roles[admin-sub]":"admin","portal_roles[user-sub]":"user","portal_cards[admin-sub]":"aa","portal_cards[user-sub]":"bb"})
-        check(status==200 and 'Einstellungen gespeichert' in body,"SSO admin card assignment failed")
+        status,body,_=request("/admin/portal.php","POST",{"csrf_token":csrf,"portal_url":portal['portal_url'],"portal_client":portal['client_id'],"portal_key":"","portal_enabled":"1","portal_roles[1]":"admin","portal_roles[2]":"user","portal_cards[1]":"aa","portal_cards[2]":"bb"})
+        check(status==200 and 'Zuordnungen gespeichert' in body,"SSO admin card assignment failed")
         check('/admin/settings' in body and 'Meine vCard</a>' not in body,"Saving replaced admin navigation with restricted user menu")
         check('src="/admin/portal-avatar"' in body and 'Other service' in body,"Saving removed avatar or services")
         check(request("/admin/settings.php")[0]==200,"Saving invalidated next administrator request")
         check(request("/admin/portal-avatar.php")[0]==200,"Saving made avatar endpoint inaccessible")
-        # Follow the real callback route, rather than only seeding sessions.
-        status,_,headers=request("/portal-login.php")
-        authorization=urllib.parse.parse_qs(urllib.parse.urlparse(headers['Location']).query)
-        check(status==303 and len(authorization['state'][0])==64,"SSO start did not create an authorization redirect")
-        callback="/portal-login.php?"+urllib.parse.urlencode({"state":authorization['state'][0],"code":"a"*64,"next":"https://evil.example/"})
-        status,_,headers=request(callback)
-        check(status==302 and headers['Location']=='/admin',"Admin callback did not use fixed admin destination")
-        check(request("/admin/settings.php")[0]==200,"Real callback lost inherited administrator rights")
-        check(request("/admin/portal-avatar.php")[0]==200,"Real callback lost avatar ticket")
-        status,_,headers=request(callback)
-        check(status==302 and headers['Location']=='/admin/login',"Consumed callback state could be replayed")
-        status,_,headers=request("/portal-login.php")
-        state=urllib.parse.parse_qs(urllib.parse.urlparse(headers['Location']).query)['state'][0]
-        status,_,headers=request("/portal-login.php?"+urllib.parse.urlencode({"state":state,"code":"d"*64}))
-        check(status==302 and headers['Location']=='/admin',"User callback did not reach admin dispatcher")
-        status,_,headers=request("/admin/index.php")
-        check(status==302 and headers['Location']=='/admin/edit?id=bb',"SSO user not redirected to assigned card")
-        check(request("/admin/edit.php?id=aa")[0]==403 and request("/admin/settings.php")[0]==403,"SSO callback granted regular user administrator access")
-        status,body,headers=request("/admin/login.php")
-        check(status==303 and headers['Location']=='/portal-login',"Normal login did not use SSO directly")
-        check('name="password"' not in body,"Normal SSO entry still exposes duplicate local form")
-        status,body,_=request("/admin/login.php?local=1")
-        check(status==200 and 'name="password"' in body,"Separate emergency login unavailable")
-        request(callback)
-        status,body,_=request("/admin/login.php")
-        check(status==200 and 'Mit dem Produktionsportal anmelden' in body and 'name="password"' not in body,"SSO error created a redirect loop or restored duplicate login")
+        # Follow the actual SAML callback using independently signed synthetic assertions.
+        def saml_login(subject):
+            status,_,headers=request('/portal-login')
+            authorization=urllib.parse.parse_qs(urllib.parse.urlparse(headers['Location']).query)
+            check(status==303 and len(authorization['RelayState'][0])==64,'SAML start did not create an authorization redirect')
+            xml=zlib.decompress(base64.b64decode(authorization['SAMLRequest'][0]),-15)
+            request_id=ET.fromstring(xml).attrib['ID']
+            response=subprocess.check_output(['php',str(ROOT / 'tests/saml-http-fixture.php'),str(fixture / 'data'),callback,'response',request_id,subject],text=True)
+            post={'SAMLResponse':response,'RelayState':authorization['RelayState'][0],'portal_saml_bridge':'1'}
+            result=request('/portal-login','POST',post)
+            return result,post
+        (status,_,headers),posted=saml_login('1')
+        check(status==302 and headers['Location']=='/admin','SAML admin callback did not use internal destination')
+        check(request('/admin/settings.php')[0]==200,'SAML callback lost inherited administrator rights')
+        check(request('/admin/portal-avatar.php')[0]==200,'SAML callback lost avatar ticket')
+        check(request('/portal-login','POST',posted)[0]==302,'Consumed SAML callback was not rejected')
+        (status,_,headers),posted=saml_login('2')
+        check(status==302 and headers['Location']=='/admin','User SAML callback did not reach admin dispatcher')
+        status,_,headers=request('/admin/index.php')
+        check(status==302 and headers['Location']=='/admin/edit?id=bb','SAML user not redirected to assigned card')
+        check(request('/admin/edit.php?id=aa')[0]==403 and request('/admin/settings.php')[0]==403,'SAML callback elevated a regular user')
+        # Consume the old callback once more to show the retry-only error page.
+        request('/portal-login','POST',posted)
+        status,body,_=request('/admin/login.php')
+        check(status==200 and 'Mit dem Produktionsportal anmelden' in body and 'name="password"' not in body,'SAML error exposed a local password form')
+        status,body,headers=request('/admin/login.php?local=1')
+        check(status==303 and 'name="password"' not in body,'local=1 bypassed mandatory SSO')
         notification_config=json.loads(json.loads((fixture / "data/config.json").read_text())['portal_sso'])
         event=json.dumps({'issuer':portal['portal_url'],'client_id':portal['client_id'],'event':'f'*64})
         check(request('/portal-sync.php')[0]==405,'Notification endpoint accepted GET')
@@ -261,9 +265,7 @@ $_SESSION=['csrf'=>bin2hex(random_bytes(32)),'portal_auth'=>['sub'=>'admin-sub',
         section=re.search(r'<section class="card mb-4" aria-labelledby="publication-status-heading">(.*?)</section>',body,re.S)[1]
         check('Entwurf · nicht öffentlich' in section and '<a href=' not in section and '/te' in section,'Retracted editor exposed clickable public addresses or lost history')
         # SSO branding locks the visible fields and ignores forged local overrides.
-        _,body,_=request('/admin/login.php?local=1')
-        csrf=re.search(r'name="csrf_token" value="([a-f0-9]+)"',body)[1]
-        request('/admin/login.php?local=1','POST',{'username':'owner','password':'test-password','csrf_token':csrf})
+        _,csrf,_=request('/seed-admin.php')
         raw=json.loads((fixture / 'data/config.json').read_text());brand_portal=json.loads(raw['portal_sso']);brand_portal['use_branding']=True;raw['portal_sso']=json.dumps(brand_portal)
         (fixture / 'data/config.json').write_text(json.dumps(raw))
         status,body,_=request('/admin/settings.php')
