@@ -50,6 +50,6 @@ include __DIR__.'/../includes/header.php';
 </div></form>
 <form method="post" class="mb-3"><?= csrf_field() ?><button name="action" value="sync" class="btn btn-outline-primary">Freigaben jetzt abgleichen</button></form>
 <?php else: ?><div class="alert alert-info">Die SSO-Kopplung wird in den <a href="/admin/settings#settings-portal">Einstellungen</a> eingerichtet. Danach können hier Rollen und vCards zugeordnet werden.</div><?php endif; ?>
-<p>Der lokale Login bleibt als Notfallzugang bestehen. Portal-Sitzungen gelten höchstens acht Stunden; Kontofreigaben werden spätestens nach 60 Sekunden beim nächsten Admin-Aufruf erneut geprüft. Bei Portal-Ausfall wird kein neuer SSO-Zugriff gewährt. Beim Abmelden wird nur die Sitzung dieser Anwendung beendet.</p>
+<p>Bei aktivierter Portalverbindung ist der lokale Passwortlogin gesperrt; die Anmeldung erfolgt über SAML. Portal-Sitzungen gelten höchstens acht Stunden; Kontofreigaben werden spätestens nach 60 Sekunden beim nächsten Admin-Aufruf erneut geprüft. Bei Portal-Ausfall wird kein neuer SSO-Zugriff gewährt. Beim Abmelden wird nur die Sitzung dieser Anwendung beendet.</p>
 
 <?php include __DIR__.'/../includes/footer.php'; ?>

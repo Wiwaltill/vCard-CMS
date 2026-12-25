@@ -890,6 +890,8 @@ function is_logged_in(): bool
         // SSO must never fall back to a persistent local-login cookie.
         return false;
     }
+    require_once __DIR__.'/portal-sso.php';
+    if(!empty(portal_sso_config()['enabled'])) {unset($_SESSION['admin_fingerprint'],$_SESSION['admin_expires']);return false;}
     $fingerprint = auth_fingerprint($config);
     if (isset($_SESSION['admin_fingerprint']) && hash_equals($fingerprint, $_SESSION['admin_fingerprint'])
         && ($_SESSION['admin_expires'] ?? 0) > time()) return true;
@@ -915,6 +917,8 @@ function current_access(): ?array
         if (!$c || !portal_sso_enabled($c) || ($_SESSION['portal_auth']['expires']??0)<=time() || ($_SESSION['portal_auth']['connection']??'')!==portal_sso_fingerprint($c)) return null;
         return portal_sso_assignment($c,$_SESSION['portal_auth']['sub']??null);
     }
+    require_once __DIR__.'/portal-sso.php';
+    if(!empty(portal_sso_config()['enabled']))return null;
     if (isset($_SESSION['admin_fingerprint']) && hash_equals(auth_fingerprint(get_config()),$_SESSION['admin_fingerprint']) && ($_SESSION['admin_expires']??0)>time()) return ['role'=>'admin','card_id'=>''];
     return null;
 }
@@ -926,6 +930,8 @@ function can_edit_contact(mixed $id): bool {
 function require_login(string $scope = 'admin', mixed $id = null): void
 {
     if (!is_logged_in()) {
+        require_once __DIR__.'/saml/SamlSp.php';
+        $_SESSION['portal_return_to']=PortalSuiteSaml\SamlSp::returnTarget($_SERVER['REQUEST_URI']??null,'/admin');
         header('Location: /admin/login');
         exit;
     }

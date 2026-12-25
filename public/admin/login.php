@@ -10,7 +10,7 @@ require_once __DIR__ . '/../includes/portal-sso.php';
 $error = $_SESSION['portal_error'] ?? '';
 unset($_SESSION['portal_error']);
 $portal = portal_sso_config();
-$localLogin=!portal_sso_enabled($portal)||($_GET['local']??'')==='1';
+$localLogin=empty($portal['enabled']);
 if(!$localLogin&&$_SERVER['REQUEST_METHOD']==='GET'&&$error===''){header('Location: /portal-login',true,303);exit;}
 if(!$localLogin&&$_SERVER['REQUEST_METHOD']==='POST'){http_response_code(403);exit('Bitte über das Produktionsportal anmelden.');}
 
@@ -104,7 +104,7 @@ $config = portal_display_config($config);
                     <div class="alert alert-danger"><?= h($error) ?></div>
                 <?php endif; ?>
 
-                <?php if (portal_sso_enabled($portal)): ?>
+                <?php if (!empty($portal['enabled'])): ?>
                     <a class="btn btn-primary w-100 mb-3" href="/portal-login">Mit dem Produktionsportal anmelden</a>
 
                 <?php endif; ?>

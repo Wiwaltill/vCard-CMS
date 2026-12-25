@@ -6,6 +6,7 @@ mkdir($fixture . '/public/includes', 0700, true);
 mkdir($fixture . '/public/uploads', 0700, true);
 mkdir($fixture . '/data', 0700, true);
 copy(__DIR__ . '/../public/includes/functions.php', $fixture . '/public/includes/functions.php');
+copy(__DIR__ . '/../public/includes/portal-sso.php', $fixture . '/public/includes/portal-sso.php');
 copy(__DIR__ . '/../data/config.sample.json', $fixture . '/data/config.sample.json');
 copy(__DIR__ . '/../data/contacts.sample.json', $fixture . '/data/contacts.sample.json');
 require $fixture . '/public/includes/functions.php';
@@ -56,6 +57,13 @@ try {
     $_SESSION['admin_fingerprint'] = auth_fingerprint($config);
     $_SESSION['admin_expires'] = time() + 3600;
     check(is_logged_in(), 'Authenticated session rejected.');
+    $beforePolicy=$config;
+    $config['portal_sso']=json_encode(['portal_url'=>'https://portal.example.org/index.php','client_id'=>str_repeat('a',64),'key'=>str_repeat('b',64),'admins'=>['7'],'endpoints'=>[],'enabled'=>true]);
+    save_json('config.json',$config);
+    check(!is_logged_in(),'Enabled SSO must invalidate a local administrator session.');
+    $config=$beforePolicy;save_json('config.json',$config);
+    $_SESSION['admin_fingerprint']=auth_fingerprint($config);$_SESSION['admin_expires']=time()+3600;
+
     $config['admin_password_hash'] = password_hash('changed-password', PASSWORD_DEFAULT);
     save_json('config.json', $config);
     check(!is_logged_in(), 'Password change did not invalidate session.');
