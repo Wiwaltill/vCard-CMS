@@ -6,9 +6,9 @@
             </div>
             <p class="small text-body-secondary mb-3"><?= h(admin_t('preview_help', $config)) ?></p>
             <p class="small text-body-secondary" id="previewStatus" role="status" aria-live="polite"></p>
-            <iframe id="contactPreview" title="<?= h(admin_t('live_preview', $config)) ?>" sandbox="allow-same-origin" class="w-100 border rounded" style="height:640px;background:var(--bs-body-bg)"></iframe>
+            <div data-suite-preview-frame><iframe id="contactPreview" title="<?= h(admin_t('live_preview', $config)) ?>" sandbox="allow-same-origin" class="w-100 border rounded" style="height:640px;background:var(--bs-body-bg)"></iframe></div>
             <noscript><p class="small mt-2"><?= h(admin_t('preview_requires_js', $config)) ?></p></noscript>
         </div>
     </div>
 </aside>
-<script src="/assets/js/contact-editor.js" defer></script>
+<script src="/assets/js/contact-editor.js?v=<?= filemtime(__DIR__ . '/../assets/js/contact-editor.js') ?>" defer></script>

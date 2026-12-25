@@ -98,7 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <!DOCTYPE html>
 <html lang="de">
 
-<head><link rel="stylesheet" href="/assets/js/password-visibility.css?v=2"><script src="/assets/js/password-visibility.js?v=2" defer></script>
+<head><link rel="stylesheet" href="/assets/css/suite-ui.css?v=1"><script src="/assets/js/suite-ui.js?v=1" defer></script><link rel="stylesheet" href="/assets/js/password-visibility.css?v=2"><script src="/assets/js/password-visibility.js?v=2" defer></script>
     <meta charset="UTF-8">
     <meta name="robots" content="noindex,nofollow,noarchive">
     <meta name="viewport" content="width=device-width, initial-scale=1">

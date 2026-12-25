@@ -7,3 +7,6 @@ $uiRgb=implode(', ',array_map(static fn($offset)=>hexdec(substr($uiPrimary,$offs
 <style>:root { --portal-primary: <?= $uiPrimary ?>; --portal-primary-rgb: <?= $uiRgb ?>; --portal-dark-link-rgb: <?= $uiDarkLinkRgb ?>; --portal-primary-ink: <?= portal_header_text($uiPrimary) ?>; --portal-header: <?= $uiHeader ?>; --portal-header-ink: <?= portal_header_text($uiHeader) ?>; --company-color: <?= $uiPrimary ?>; }</style>
 <script src="/assets/js/admin-theme.js"></script>
 <link rel="stylesheet" href="/assets/css/admin.css?v=<?= filemtime(__DIR__.'/../assets/css/admin.css') ?>">
+
+<link rel="stylesheet" href="/assets/css/suite-ui.css?v=<?= filemtime(__DIR__.'/../assets/css/suite-ui.css') ?>">
+<script src="/assets/js/suite-ui.js?v=<?= filemtime(__DIR__.'/../assets/js/suite-ui.js') ?>" defer></script>

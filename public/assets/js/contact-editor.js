@@ -9,7 +9,8 @@
     const frame = document.getElementById('contactPreview');
     const status = document.getElementById('previewStatus');
     let timer, controller, pictureUrl;
-    let revision = 0;
+    let revision = 0, previewReady=false, finishPreview=()=>{};
+    const previewHost=frame.closest('[data-suite-preview-frame]');
     const normalize = value => value.trim().toLowerCase().replaceAll('ä', 'ae').replaceAll('ö', 'oe')
         .replaceAll('ü', 'ue').replaceAll('ß', 'ss').replace(/[^a-z0-9]+/g, '');
     function automaticEmail() {
@@ -45,6 +46,8 @@
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyPicture);
     async function preview(version) {
         controller = new AbortController();
+        const done=window.PortalUI?.busy(previewHost,{initial:!previewReady,shape:'preview'}) || (()=>{});
+        finishPreview=done;
         const params = new URLSearchParams();
         for (const [key, value] of new FormData(form)) if (typeof value === 'string') params.append(key, value);
         status.textContent = form.dataset.previewLoading;
@@ -54,17 +57,32 @@
             if (!response.ok || response.redirected) throw new Error('Preview unavailable');
             const html = await response.text();
             if (version !== revision) return;
-            frame.srcdoc = html;
+            if(previewReady && window.PortalUI && frame.contentDocument) {
+                const next=new DOMParser().parseFromString(html,'text/html');
+                const view=frame.contentWindow, x=view.scrollX, y=view.scrollY;
+                window.PortalUI.morph(frame.contentDocument.documentElement,next.documentElement);
+                view.scrollTo(x,y); applyPicture();
+            } else {
+                await new Promise((resolve,reject)=>{
+                    const signal=controller.signal;
+                    const finish=error=>{clearTimeout(deadline);frame.removeEventListener('load',loaded);signal.removeEventListener('abort',aborted);error?reject(error):resolve();};
+                    const loaded=()=>{if(version===revision)previewReady=true;finish();};
+                    const aborted=()=>finish(new DOMException('Abgebrochen','AbortError'));
+                    const deadline=setTimeout(()=>finish(new Error('Preview unavailable')),10000);
+                    frame.addEventListener('load',loaded,{once:true});signal.addEventListener('abort',aborted,{once:true});
+                    frame.srcdoc=html;
+                });
+            }
             status.textContent = '';
         } catch (error) {
             if (error.name !== 'AbortError' && version === revision) status.textContent = form.dataset.previewError;
-        }
+        } finally { done(); }
     }
     function schedule() {
         updateEmail();
         revision++;
         clearTimeout(timer);
-        controller?.abort();
+        controller?.abort(); finishPreview();
         const version = revision;
         timer = setTimeout(() => preview(version), 300);
     }
