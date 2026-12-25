@@ -45,7 +45,11 @@
 .app-navbar .dropdown-item { display: flex; align-items: center; gap: .45rem; white-space: normal; overflow-wrap: anywhere; }
 .app-navbar .dropdown-item > i { flex: none; width: 1.2em; text-align: center; }
 .app-navbar .dropdown-item.active { background: var(--portal-primary); color: var(--portal-primary-ink); }
-.portal-services-list { width: min(22rem, calc(100vw - 2rem)); max-height: min(32rem, 65dvh); overflow-y: auto; }
+/* Match the bounded, wrapping service menus used by the other portal tools. */
+.app-navbar .dropdown-menu.portal-services-list { width: max-content; min-width: min(20rem, calc(100vw - 2rem)); max-width: min(40rem, calc(100vw - 2rem)); max-height: min(32rem, 65dvh); overflow-y: auto; }
+.app-navbar .portal-services-list .dropdown-item { align-items: flex-start; }
+.app-navbar .portal-services-list .dropdown-item > :is(i, svg) { flex: none; margin-top: .2em; }
+.app-navbar .portal-services-list .dropdown-item > span { min-width: 0; }
 .portal-account-menu { width: min(20rem, calc(100vw - 2rem)); }
 .portal-account-heading { padding: .5rem 1rem; overflow-wrap: anywhere; }
 .portal-account-heading strong { display: block; }
