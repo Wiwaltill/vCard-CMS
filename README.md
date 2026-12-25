@@ -9,6 +9,17 @@ Ein kleines PHP-CMS mit Adminbereich, Kontaktkarten, vCard-Downloads und QR-Code
 
 [Installation](#installation) · [Verwendung](#verwendung) · [REST API](#rest-api) · [Backups & Updates](#backups--updates) · [Wartung & Papierkorb](#wartung-und-papierkorb) · [Betrieb & Sicherheit](#betrieb--sicherheit) · [Tests](#tests)
 
+## Leitfäden für Entwicklung und Portal-Integration
+
+Für neue Integrationen, die gemeinsame Oberfläche und beauftragte Fremdagenten gelten die zentralen Leitfäden des Produktionsportals:
+
+- [Verbindliche Agentenübergabe und Abnahme](https://github.com/Wiwaltill/sso/blob/main/integrations/AGENT-HANDOFF.md)
+- [Integrationsleitfaden](https://github.com/Wiwaltill/sso/blob/main/integrations/README.md)
+- [Dienste-Menüs: Layout, Bootstrap-Beispiel und Browser-Abnahme](https://github.com/Wiwaltill/sso/blob/main/integrations/header-menus.md)
+- [API-Vertrag v1](https://github.com/Wiwaltill/sso/blob/main/integrations/portal-api-v1.md)
+
+Sie enthalten die verbindlichen Vorgaben zu SSO, Freigaben, Gestaltung, Dienste-Menüs, mobiler Bedienung, Footer, Updater und Abnahme. Vor Änderungen den aktuellen Stand lesen und mit dem Code abgleichen.
+
 ## Funktionen
 
 | Bereich | Möglichkeiten |
