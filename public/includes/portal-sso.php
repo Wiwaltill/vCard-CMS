@@ -253,10 +253,13 @@ function portal_sso_session(array $c, ?callable $request = null): bool {
     $s = $_SESSION['portal_auth'] ?? null;
     if (!is_array($s) || !portal_sso_enabled($c) || ($s['expires'] ?? 0) <= time() || ($s['connection'] ?? '') !== portal_sso_fingerprint($c)
         || portal_sso_assignment($c,$s['sub'] ?? null) === null) return false;
+    $ticket=$s['services']??null;if(!is_array($ticket)||($ticket['expires']??0)<=time()||!is_string($ticket['ticket']??null)||empty($c['endpoints']['services']))return false;
     $notification=load_json_file_path(data_path('portal-notification.json'),[]);
     if (($s['checked'] ?? 0) > time()-60 && empty($notification['pending']) && ($s['checked']??0)>($notification['received']??0)) return true;
     try {
         $request ??= 'portal_sso_http';
+        $services=$request($c,$c['endpoints']['services'],['sub'=>$s['sub'],'ticket'=>$ticket['ticket']]);
+        if(($services['issuer']??null)!==$c['portal_url']||($services['client_id']??null)!==$c['client_id']||!is_array($services['services']??null))return false;
         $accounts = portal_sso_accounts($c, $request($c, $c['endpoints']['accounts'], []));
         if (!in_array($s['sub'], array_column($accounts,'sub'), true)) return false;
         $updated=portal_sso_sync_accounts($c,$accounts,$request);

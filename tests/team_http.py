@@ -54,7 +54,7 @@ require $file;
     (fixture / "public/seed-team.php").write_text('''<?php
 require __DIR__.'/includes/functions.php';require __DIR__.'/includes/portal-sso.php';start_admin_session();if(!hash_equals(trim(file_get_contents(__DIR__.'/../data/test-seed-token')), $_SERVER['HTTP_X_FIXTURE_SEED']??'')){http_response_code(403);exit;}
 $c=portal_sso_config();session_regenerate_id(true);
-$_SESSION=['csrf'=>bin2hex(random_bytes(32)),'portal_auth'=>['sub'=>'2','connection'=>portal_sso_fingerprint($c),'expires'=>time()+600,'checked'=>time()]];
+$_SESSION=['csrf'=>bin2hex(random_bytes(32)),'portal_auth'=>['sub'=>'2','connection'=>portal_sso_fingerprint($c),'expires'=>time()+600,'checked'=>time(),'services'=>['ticket'=>(time()+600).'.'.str_repeat('e',64),'expires'=>time()+600]]];
 echo $_SESSION['csrf'];
 ''')
     # Offline API contract for a complete SSO-admin settings POST and subsequent requests.
@@ -69,6 +69,7 @@ function portal_sso_http(array $c,string $url,?array $data=null):array {
     if(($q['api']??'')==='v1/connection')return ['saml'=>load_json_file_path(data_path('saml-metadata.json'),[]),'version'=>1,'issuer'=>$c['portal_url'],'client_id'=>$c['client_id'],'redirect_uri'=>portal_sso_callback_url(),'launch_uri'=>$data['launch_uri']??null];
     if(in_array($q['api']??'', ['v1/exchange','v1/saml-session'],true))return ['iss'=>$c['portal_url'],'sub'=>($data['code']??'')===str_repeat('d',64)?'2':'1','name'=>'Portal Account','services_ticket'=>(time()+600).'.'.str_repeat('e',64),'services_expires'=>time()+600];
     if(($q['api']??'')==='v1/accounts')return ['issuer'=>$c['portal_url'],'client_id'=>$c['client_id'],'accounts'=>[['sub'=>'1','name'=>'SSO Admin','is_admin'=>1],['sub'=>'2','name'=>'User','is_admin'=>0]]];
+    if(($q['api']??'')==='v1/services'&&is_file(data_path('session-revoked')))throw new RuntimeException('Session revoked');
     if(($q['api']??'')==='v1/services')return ['issuer'=>$c['portal_url'],'client_id'=>$c['client_id'],'services'=>[['name'=>'Other service','url'=>'https://cloud.example.test/','icon'=>'cloud']]];
     if(($q['api']??'')==='v1/avatar')return ['issuer'=>$c['portal_url'],'client_id'=>$c['client_id'],'sub'=>'1','avatar'=>['type'=>'image/png','data'=>'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jeb8AAAAASUVORK5CYII=']];
     throw new RuntimeException('Unexpected fixture endpoint');
@@ -140,6 +141,14 @@ $_SESSION=['csrf'=>bin2hex(random_bytes(32)),'portal_auth'=>['sub'=>'1','name'=>
         status,csrf,_=request('/seed-admin.php')
         check(status==200 and len(csrf)==64,'Verified SSO administrator setup failed')
         check(request("/admin/settings.php")[0]==200,"Admin cannot open settings")
+        status,body,_=request('/admin/settings.php',extra_headers={'X-Portal-Session-Check':'1'})
+        check(status==200 and json.loads(body)['active'],'Background check did not confirm active SSO')
+        (fixture / 'data/session-revoked').write_text('1')
+        status,body,_=request('/admin/settings.php',extra_headers={'X-Portal-Session-Check':'1'})
+        check(status==200 and json.loads(body)['active'] is False,'Background check retained a revoked central session')
+        (fixture / 'data/session-revoked').unlink()
+        status,csrf,_=request('/seed-admin.php')
+        check(status==200,'Unable to restore independent test session')
         _,body,_=request("/admin/index.php")
         csrf=re.search(r'name="csrf_token" value="([a-f0-9]+)"',body)[1]
         status,csrf,_=request("/seed-team.php","POST",{"csrf_token":csrf})

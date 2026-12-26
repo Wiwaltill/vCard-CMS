@@ -892,7 +892,7 @@ function is_logged_in(): bool
         $portal = portal_sso_config();
         if ($portal && portal_sso_session($portal)) return true;
         portal_sso_forget_avatar();
-        unset($_SESSION['portal_auth']);
+        unset($_SESSION['portal_auth']);$_SESSION['portal_signed_out']=true;
         // SSO must never fall back to a persistent local-login cookie.
         return false;
     }
@@ -935,6 +935,11 @@ function can_edit_contact(mixed $id): bool {
 }
 function require_login(string $scope = 'admin', mixed $id = null): void
 {
+    if(($_SERVER['HTTP_X_PORTAL_SESSION_CHECK']??'')==='1'){
+        start_admin_session();
+        if(isset($_SESSION['portal_auth']))$_SESSION['portal_auth']['checked']=0;
+        $active=is_logged_in();header('Cache-Control: no-store');header('Content-Type: application/json');echo json_encode(['active'=>$active,'sso'=>isset($_SESSION['portal_auth'])]);exit;
+    }
     if (!is_logged_in()) {
         require_once __DIR__.'/saml/SamlSp.php';
         $_SESSION['portal_return_to']=PortalSuiteSaml\SamlSp::returnTarget($_SERVER['REQUEST_URI']??null,'/admin');

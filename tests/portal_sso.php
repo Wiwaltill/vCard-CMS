@@ -19,10 +19,11 @@ $transport=static function($c,$endpoint,$data) {
     parse_str(parse_url($endpoint,PHP_URL_QUERY),$query);
     if(($query['api']??'')==='v1') {
         $reply=['version'=>1,'issuer'=>$c['portal_url'],'authorization_endpoint'=>$c['portal_url']];
-        foreach(['connection','exchange','accounts'] as $action)$reply[$action.'_endpoint']=portal_sso_query($c['portal_url'],['api'=>'v1/'.$action]);
+        foreach(['connection','exchange','accounts','services','avatar'] as $action)$reply[$action.'_endpoint']=portal_sso_query($c['portal_url'],['api'=>'v1/'.$action]);
         return $reply;
     }
     if(($query['api']??'')==='v1/connection')return ['version'=>1,'issuer'=>$c['portal_url'],'client_id'=>$c['client_id'],'redirect_uri'=>portal_sso_callback_url(),'launch_uri'=>$data['launch_uri']??null];
+    if(($query['api']??'')==='v1/services')return ['issuer'=>$c['portal_url'],'client_id'=>$c['client_id'],'services'=>[]];
     if(($query['api']??'')==='v1/exchange')return ['iss'=>$c['portal_url'],'sub'=>'person-1','name'=>'Changed display name'];
     return ['issuer'=>$c['portal_url'],'client_id'=>$c['client_id'],'accounts'=>[['sub'=>'person-1','name'=>'Test user'],['sub'=>'person-2','name'=>'Other user']]];
 };
@@ -56,7 +57,7 @@ sso_reject(fn()=>portal_sso_consume($rotated,$p['state'],str_repeat('c',64)),'Ke
 sso_check(portal_sso_exchange($c,$grant,$transport)==='person-1','Code exchange failed');
 $noAccounts=static fn($cfg,$endpoint,$data)=>str_contains($endpoint,'accounts')?['issuer'=>$cfg['portal_url'],'client_id'=>$cfg['client_id'],'accounts'=>[]]:['iss'=>$cfg['portal_url'],'sub'=>'person-1'];
 sso_reject(fn()=>portal_sso_exchange($c,$grant,$noAccounts),'Revoked account could log in');
-$_SESSION['portal_auth']=['sub'=>'person-1','connection'=>portal_sso_fingerprint($c),'expires'=>time()+100,'checked'=>0];
+$_SESSION['portal_auth']=['sub'=>'person-1','connection'=>portal_sso_fingerprint($c),'expires'=>time()+100,'checked'=>0,'services'=>['ticket'=>(time()+600).'.'.str_repeat('e',64),'expires'=>time()+600]];
 sso_check(portal_sso_session($c,$transport),'Valid portal session rejected');
 sso_check(!portal_sso_session($rotated,$transport),'Key rotation retained session');
 $_SESSION['portal_auth']['checked']=0;
