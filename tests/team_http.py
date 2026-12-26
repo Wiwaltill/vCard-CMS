@@ -148,6 +148,8 @@ $_SESSION=['csrf'=>bin2hex(random_bytes(32)),'portal_auth'=>['sub'=>'1','name'=>
         check(status==302 and headers.get("Location")=="/admin/edit?id=bb","User not redirected to assigned card")
         status,body,_=request("/admin/edit.php?id=bb")
         check(status==200 and 'Meine vCard' in body and '/admin/settings' not in body and '/admin/update' not in body,"User editor or navigation incorrect")
+        status,profile,_=request('/admin/profile.php')
+        check(status==200 and 'Mein Profil' in profile and 'Profil im Produktionsportal verwalten' in profile,'Regular SSO user cannot open own central profile overview')
         check(request("/admin/edit.php?id=aa")[0]==403,"User can read foreign editor")
         original=json.loads((fixture / "data/contacts.json").read_text())[0]
         check(request("/admin/edit.php?id=aa","POST",{"csrf_token":csrf,"vorname":"Hacked"})[0]==403,"User can write foreign card")

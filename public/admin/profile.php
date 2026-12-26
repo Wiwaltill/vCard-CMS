@@ -2,7 +2,7 @@
 header('X-Robots-Tag: noindex, nofollow');
 require_once __DIR__.'/../includes/functions.php';
 require_once __DIR__.'/../includes/portal-sso.php';
-require_installed();require_login();
+require_installed();require_login('account');
 include __DIR__.'/../includes/header.php';
 ?>
 <div class="suite-profile"><h1 class="h3 mb-3">Mein Profil</h1><section class="card card-body"><div class="d-flex align-items-center gap-3 flex-wrap">
