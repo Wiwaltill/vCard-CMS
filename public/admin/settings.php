@@ -10,6 +10,7 @@ $success = false;
 $portalMessage=''; $portalError='';
 require_once __DIR__.'/../includes/portal-sso.php';
 $settingsPortal=portal_sso_config();
+require __DIR__.'/../includes/portal-pairing-adapter.php';
 $brandingLocked=!empty($settingsPortal['enabled'])&&!empty($settingsPortal['use_branding']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action']??'')==='portal-save') {
@@ -269,6 +270,7 @@ include __DIR__ . '/../includes/header.php';
 <?php $brandCache=load_json_file_path(data_path('portal-branding.json'),[]); if($settingsPortal && !empty($settingsPortal['use_branding']) && ($brandCache['connection']??'')===portal_sso_fingerprint($settingsPortal) && ($brandCache['status']??'')==='unavailable'): ?><div class="alert alert-warning">Das Portal-Design konnte zuletzt nicht aktualisiert werden. Der letzte gültige Stand beziehungsweise das lokale Design bleibt erhalten.</div><?php endif; ?>
 <?php if($portalMessage): ?><div class="alert alert-success" role="status"><?= h($portalMessage) ?></div><?php endif; ?>
 <?php if($portalError): ?><div class="alert alert-danger" role="alert"><?= h($portalError) ?></div><?php endif; ?>
+<?php PortalSuitePairing\Wizard::render(); ?>
 <form method="post" data-portal-settings><?= csrf_field() ?><input type="hidden" name="action" value="portal-save">
 <?php $c=$settingsPortal; ?>
 <p>SSO-Kachelziel: <code><?= h(str_replace('/portal-login','/admin',portal_sso_callback_url())) ?></code></p><div class="alert alert-info">Im Portal unter <strong>System → Dienste koppeln</strong> einen Dienst für diese Anwendung anlegen und unter <strong>Team → Freigegebene Konten</strong> Konten freigeben. Rücksprungadresse: <code><?= h(portal_sso_callback_url()) ?></code></div><div class="mb-3"><label class="form-label" for="portal_url">Portal-Adresse</label><input id="portal_url" name="portal_url" type="url" class="form-control" required value="<?= h($c['portal_url'] ?? '') ?>" autocomplete="url"></div>
