@@ -1216,9 +1216,7 @@ function make_backup_zip(): string
 
 function backup_storage_dir(): string
 {
-    $dir = data_path('backups');
-    if (!is_dir($dir)) mkdir($dir, 0775, true);
-    return $dir;
+    return data_path('backups');
 }
 
 function backup_file_path(string $name): string
