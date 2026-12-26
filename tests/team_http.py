@@ -222,6 +222,14 @@ $_SESSION=['csrf'=>bin2hex(random_bytes(32)),'portal_auth'=>['sub'=>'1','name'=>
         check(status==302 and headers['Location']=='/admin','SAML admin callback did not use internal destination')
         check(request('/admin/settings.php')[0]==200,'SAML callback lost inherited administrator rights')
         check(request('/admin/portal-avatar.php')[0]==200,'SAML callback lost avatar ticket')
+        _,logout_body,_=request('/admin/settings.php')
+        logout_csrf=re.search(r'name="csrf_token" value="([a-f0-9]+)"',logout_body)[1]
+        check(request('/admin/logout.php','POST',{'csrf_token':logout_csrf})[0]==302,'SAML logout failed')
+        for path in ['/admin/login.php','/admin/login.php?local=1']:
+            status,body,_=request(path)
+            check(status==200 and 'Erneut anmelden' in body and 'Überall abmelden' in body and 'page=logout' in body and 'name="password"' not in body,'Logout failed to remain signed out without local bypass')
+        (status,_,headers),posted=saml_login('1')
+        check(status==302 and headers['Location']=='/admin','Explicit re-login after logout failed')
         check(request('/portal-login','POST',posted)[0]==302,'Consumed SAML callback was not rejected')
         (status,_,headers),posted=saml_login('2')
         check(status==302 and headers['Location']=='/admin','User SAML callback did not reach admin dispatcher')

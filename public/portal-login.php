@@ -7,6 +7,7 @@ require_once __DIR__.'/includes/portal-sso.php';
 require_installed(); start_admin_session();
 header('Referrer-Policy: no-referrer'); header('Cache-Control: no-store');
 if (!in_array($_SERVER['REQUEST_METHOD'],['GET','POST'],true)) { header('Allow: GET, POST'); http_response_code(405); exit('Method not allowed.'); }
+if($_SERVER['REQUEST_METHOD']==='GET')unset($_SESSION['portal_signed_out']);
 $c = portal_sso_config();
 try {
     if (!portal_sso_enabled($c)) throw new DomainException('Die Portalanmeldung ist nicht aktiviert oder HTTPS/cURL ist nicht verfügbar.');

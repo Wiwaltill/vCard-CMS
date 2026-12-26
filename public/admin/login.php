@@ -10,8 +10,9 @@ require_once __DIR__ . '/../includes/portal-sso.php';
 $error = $_SESSION['portal_error'] ?? '';
 unset($_SESSION['portal_error']);
 $portal = portal_sso_config();
+require_once __DIR__.'/../includes/saml/AuthUi.php';
 $localLogin=empty($portal['enabled']);
-if(!$localLogin&&$_SERVER['REQUEST_METHOD']==='GET'&&$error===''){header('Location: /portal-login',true,303);exit;}
+if(!$localLogin&&$_SERVER['REQUEST_METHOD']==='GET'&&$error===''&&empty($_SESSION['portal_signed_out'])){header('Location: /portal-login',true,303);exit;}
 if(!$localLogin&&$_SERVER['REQUEST_METHOD']==='POST'){http_response_code(403);exit('Bitte über das Produktionsportal anmelden.');}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -41,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         start_admin_session();
         session_regenerate_id(true);
         portal_sso_forget_avatar();
-        unset($_SESSION['portal_auth'], $_SESSION['portal_pending']);
+        unset($_SESSION['portal_auth'], $_SESSION['portal_pending'], $_SESSION['portal_signed_out']);
         $_SESSION['csrf'] = bin2hex(random_bytes(32));
         $_SESSION['admin_fingerprint'] = auth_fingerprint($config);
         $_SESSION['admin_expires'] = time() + 8 * 3600;
@@ -97,6 +98,7 @@ $config = portal_display_config($config);
                     </div>
                 <?php endif; ?>
 
+                <?php if(!$localLogin && !empty($_SESSION['portal_signed_out'])): PortalSuiteUi\AuthUi::logoutPanel('/portal-login',$portal['portal_url']); else: ?>
                 <h1 class="h4 mb-4 text-center"><?= h(maintenance_t('Anmelden', 'Sign in')) ?></h1>
                 <p class="text-center text-body-secondary mb-4">vCard CMS · <?= h($config['company_name']) ?></p>
 
@@ -134,6 +136,7 @@ $config = portal_display_config($config);
 
                 </form>
                 <?php endif; ?>
+                <?php endif ?>
 
             </div>
         </div>
