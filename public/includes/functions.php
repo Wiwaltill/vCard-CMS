@@ -15,6 +15,12 @@ if (PHP_SAPI !== 'cli') {
 }
 
 // A killed update must not serve mixed application files. The recovery page stays available.
+if(PHP_SAPI!=='cli' && is_file(__DIR__.'/portal-updater'.'/cleanup.php') && is_file(__DIR__.'/portal-updater'.'/program-files.php'))try{
+    require_once __DIR__.'/portal-updater'.'/cleanup.php';
+    \PortalSuiteMaintenance\Cleanup::register(['root'=>dirname(__DIR__,2),'webroot'=>dirname(__DIR__),'state'=>dirname(__DIR__,2).'/data','protected_roots'=>[]]);
+}catch(\Throwable $ignored){}
+
+
 if (PHP_SAPI !== 'cli' && is_file(__DIR__ . '/../../data/update-in-progress.json')
     && !in_array($_SERVER['SCRIPT_NAME'] ?? '', ['/admin/update.php','/admin/login.php','/admin/logout.php','/portal-login.php'], true)) {
     http_response_code(503);
