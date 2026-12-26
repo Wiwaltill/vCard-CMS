@@ -35,10 +35,8 @@ $systemActive=in_array($activePage,array_column($systemLinks,0),true);
 <a class="skip-link" href="#main-content"><?= h(maintenance_t('Zum Inhalt springen','Skip to content')) ?></a>
 <nav class="navbar navbar-expand-xl sticky-top shadow-sm portal-navbar app-navbar" aria-label="<?= h(maintenance_t('Hauptnavigation','Main navigation')) ?>">
 <div class="container admin-container">
-    <a class="navbar-brand" href="/admin">
-        <?php if(!empty($headerConfig['company_logo'])): ?><img class="portal-logo" src="<?= h($headerConfig['company_logo']) ?>" alt="<?= h($headerConfig['company_name']) ?>">
-        <?php else: ?><span class="portal-brand-symbol"><i class="bi bi-person-vcard" aria-hidden="true"></i></span><?php endif; ?>
-        <span class="corporate-name"><?= h(($headerConfig['company_name']!==''?$headerConfig['company_name'].' · ':'').'vCard CMS') ?></span>
+    <a class="navbar-brand suite-brand" href="/admin">
+        <?php require_once __DIR__.'/portal-updater/brand.php'; PortalSuiteUi\brand($headerConfig['company_name'],$headerConfig['company_logo']??'','vCard CMS','/assets/icons/vcard-cms.svg'); ?>
     </a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#adminNavbar" aria-controls="adminNavbar" aria-expanded="false" aria-label="<?= h(maintenance_t('Navigation öffnen','Open navigation')) ?>"><i class="bi bi-list" aria-hidden="true"></i></button>
     <div class="collapse navbar-collapse" id="adminNavbar">
@@ -79,7 +77,7 @@ $systemActive=in_array($activePage,array_column($systemLinks,0),true);
                 <span>Profil</span>
             </button>
             <div class="dropdown-menu dropdown-menu-end portal-account-menu">
-                <div class="portal-account-heading"><strong dir="auto"><?= h($accountName) ?></strong><small><?= h($accountRole) ?> · <?= isset($_SESSION['portal_auth'])?'SSO':h(maintenance_t('Lokales Konto','Local account')) ?></small></div>
+                <a class="dropdown-item" href="/admin/profile"><i class="bi bi-person" aria-hidden="true"></i>Mein Profil</a><div class="portal-account-heading"><strong dir="auto"><?= h($accountName) ?></strong><small><?= h($accountRole) ?> · <?= isset($_SESSION['portal_auth'])?'SSO':h(maintenance_t('Lokales Konto','Local account')) ?></small></div>
                 <?php if(!$isAdmin): ?><a class="dropdown-item" href="/admin"><i class="bi bi-person-vcard" aria-hidden="true"></i><?= h(maintenance_t('Meine vCard','My vCard')) ?></a><?php endif; ?>
             </div>
         </div>
