@@ -70,17 +70,9 @@ $systemActive=in_array($activePage,array_column($systemLinks,0),true);
                 <?php foreach(['auto'=>['circle-half','auto'],'light'=>['sun','light'],'dark'=>['moon-stars','dark']] as $navMode=>[$navIcon,$navLabel]): ?><button class="dropdown-item" type="button" data-theme-value="<?= $navMode ?>"><i class="bi bi-<?= $navIcon ?>" aria-hidden="true"></i><?= h(admin_t($navLabel,$headerConfig)) ?></button><?php endforeach; ?>
             </div>
         </div>
-        <div class="dropdown">
-            <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<?= h(maintenance_t('Kontomenü öffnen','Open account menu')) ?>">
-                <?php if($portalAvatar): ?><img src="/admin/portal-avatar" alt="Profilbild" width="32" height="32" class="profile-avatar" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false;"><span class="profile-avatar profile-avatar-placeholder" hidden><i class="bi bi-person" aria-hidden="true"></i></span>
-                <?php else: ?><span class="profile-avatar profile-avatar-placeholder"><i class="bi bi-person" aria-hidden="true"></i></span><?php endif; ?>
-                <span>Profil</span>
-            </button>
-            <div class="dropdown-menu dropdown-menu-end portal-account-menu">
-                <a class="dropdown-item" href="/admin/profile"><i class="bi bi-person" aria-hidden="true"></i>Mein Profil</a><div class="portal-account-heading"><strong dir="auto"><?= h($accountName) ?></strong><small><?= h($accountRole) ?> · <?= isset($_SESSION['portal_auth'])?'SSO':h(maintenance_t('Lokales Konto','Local account')) ?></small></div>
-                <?php if(!$isAdmin): ?><a class="dropdown-item" href="/admin"><i class="bi bi-person-vcard" aria-hidden="true"></i><?= h(maintenance_t('Meine vCard','My vCard')) ?></a><?php endif; ?>
-            </div>
-        </div>
+        <a class="nav-link d-flex align-items-center gap-2<?= $activePage==='profile'?' active':'' ?>" href="/admin/profile" <?= $activePage==='profile'?'aria-current="page"':'' ?>>
+            <?php if($portalAvatar): ?><img src="/admin/portal-avatar" alt="" width="32" height="32" class="profile-avatar" referrerpolicy="no-referrer"><?php else: ?><span class="profile-avatar profile-avatar-placeholder"><i class="bi bi-person" aria-hidden="true"></i></span><?php endif ?><span>Profil</span>
+        </a>
         <form method="post" action="/admin/logout"><?= csrf_field() ?><button class="nav-link" aria-label="Abmelden" title="Abmelden" type="submit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span class="d-xl-none"><?= h(admin_t('logout',$headerConfig)) ?></span></button></form>
     </div>
     </div>

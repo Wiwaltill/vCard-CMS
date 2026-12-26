@@ -32,6 +32,7 @@ try {
     $_SESSION = ['portal_saml'=>$_SESSION['portal_saml']??[], 'csrf'=>bin2hex(random_bytes(32)), 'portal_auth'=>['sub'=>$sub,'connection'=>portal_sso_fingerprint($c),'expires'=>time()+8*3600,'checked'=>time()]];
     $name=$identity['name']??null;
     if(is_string($name))$_SESSION['portal_auth']['name']=mb_substr($name,0,150);
+    foreach(['username'=>128,'email'=>254] as $field=>$limit)if(is_string($identity[$field]??null))$_SESSION['portal_auth'][$field]=mb_substr($identity[$field],0,$limit);
     $ticket=portal_sso_ticket($c,$identity);
     if($ticket)$_SESSION['portal_auth']['services']=$ticket;
     header('Location: '.PortalSuiteSaml\SamlSp::returnTarget($claim['return_to'],'/admin')); exit;
