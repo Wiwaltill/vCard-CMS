@@ -352,6 +352,11 @@ function portal_sso_service_reply(array $c, array $reply): array {
     $links=[];
     foreach($reply['services'] as $s){
         if(!is_array($s)||!is_string($s['name']??null)||!is_string($s['url']??null))continue;
+        if (array_key_exists('launch_url', $s)) {
+            $prefix=$c['portal_url'].(str_contains($c['portal_url'],'?')?'&':'?').'launch=';
+            if (!is_string($s['launch_url']) || !preg_match('/\A'.preg_quote($prefix,'/').'(?:client|link|sso)%3A[a-zA-Z0-9_-]{1,128}\z/',$s['launch_url'])) continue;
+            $s['url']=$s['launch_url'];
+        }
         $p=parse_url($s['url']);
         if(!filter_var($s['url'],FILTER_VALIDATE_URL)||($p['scheme']??'')!=='https'||isset($p['user'])||isset($p['pass'])||preg_match('/[\\\\\x00-\x20]/',$s['url']))continue;
         $icon=is_string($s['icon']??null)&&preg_match('/^[a-z0-9-]{1,40}$/D',$s['icon'])?$s['icon']:'grid';

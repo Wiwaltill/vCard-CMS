@@ -99,6 +99,15 @@ sso_check(portal_sso_ticket($c,array_replace($identity,['services_ticket'=>'inva
 sso_check(portal_sso_ticket($c,array_replace($identity,['services_expires'=>time()-1]))===null,'Expired service ticket accepted');
 $links=portal_sso_service_reply($c,['issuer'=>$url,'client_id'=>$client,'services'=>[['name'=>'Cloud','url'=>'https://cloud.example.test/','icon'=>'cloud'],['name'=>'Bad','url'=>'javascript:alert(1)'],['name'=>'Credentials','url'=>'https://user:pass@cloud.example.test/']]]);
 sso_check(count($links)===1&&$links[0]['icon']==='cloud','Unsafe service URLs not filtered');
+$launchPrefix=$url.(str_contains($url,'?')?'&':'?').'launch=';
+$launchReply=['issuer'=>$url,'client_id'=>$client,'services'=>[['name'=>'Tool','url'=>'https://tool.example.org/admin','launch_url'=>$launchPrefix.'client%3Aexample']]];
+sso_check((portal_sso_service_reply($c,$launchReply))[0]['url']===$launchPrefix.'client%3Aexample','Service menu uses portal transition');
+foreach (['https://other.example.org/?launch=client%3Aexample',$launchPrefix.'client%3Aexample&url=https://other.example.org/',$launchPrefix.'client%3Aexample#fragment',$launchPrefix.'client%3Aexample/extra',[],null] as $unsafeLaunch){
+    $launchReply['services'][0]['launch_url']=$unsafeLaunch;
+    sso_check(portal_sso_service_reply($c,$launchReply)===[],'Untrusted launch endpoint rejected');
+}
+unset($launchReply['services'][0]['launch_url']);
+sso_check((portal_sso_service_reply($c,$launchReply))[0]['url']==='https://tool.example.org/admin','Older portal response remains compatible');
 sso_reject(fn()=>portal_sso_service_reply($c,['issuer'=>'https://evil.example.test/','client_id'=>$client,'services'=>[]]),'Unconfirmed service list accepted');
 $_SESSION['portal_auth']=['sub'=>'person-1','connection'=>portal_sso_fingerprint($c),'expires'=>time()+300,'services'=>$ticket];
 $menuRequest=static fn($cfg,$endpoint,$data)=>['issuer'=>$cfg['portal_url'],'client_id'=>$cfg['client_id'],'services'=>[['name'=>'Cloud','url'=>'https://cloud.example.test/']]];
